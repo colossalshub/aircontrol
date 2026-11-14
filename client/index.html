@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d0f14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AirControl" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/static/icons/icon.svg" />
+  <title>AirControl</title>
+  <link rel="stylesheet" href="/static/style.css?v=4" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <button id="btn-status-connect" class="brand brand-btn" type="button" title="Tap to reconnect or pair with PIN">
+        <span id="status-dot" class="status-dot disconnected"></span>
+        <span class="brand-name">AirControl</span>
+        <span id="status-text" class="status-text">Connecting…</span>
+      </button>
+      <div class="topbar-controls">
+        <button id="btn-kb-toggle" class="pill-btn kb-pill" type="button" title="Open Phone Keyboard">
+          &#9000; Keyboard
+        </button>
+        <button id="btn-reconnect" class="pill-btn" type="button" title="Reset Connection / Enter PIN">
+          &#8635; Connect
+        </button>
+      </div>
+    </header>
+
+    <!-- Hidden sentinel input to summon native iOS/Android keyboard anywhere -->
+    <input
+      id="hidden-kb-input"
+      class="hidden-kb-input"
+      type="text"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+      inputmode="text"
+      aria-label="Remote keyboard input"
+    />
+
+    <!-- TAB 1: Touchpad View -->
+    <main id="view-touchpad" class="main-area view-panel active">
+      <div id="touchpad" class="touchpad-surface">
+        <div id="gesture-badge" class="gesture-badge hidden">Dragging</div>
+        <div class="touchpad-hint">
+          <div class="hint-title">Touchpad</div>
+          <div class="hint-sub">1 finger: Move &bull; Tap: Click &bull; Hold/Double-tap: Drag</div>
+          <div class="hint-sub">2 fingers: Tap = Right-click &bull; Slide = Scroll &bull; Pinch = Zoom</div>
+        </div>
+      </div>
+
+      <div class="special-strip">
+        <button class="key-btn mod-btn" data-mod="ctrl" type="button">Ctrl</button>
+        <button class="key-btn mod-btn" data-mod="alt" type="button">Alt</button>
+        <button class="key-btn mod-btn" data-mod="shift" type="button">Shift</button>
+        <button class="key-btn mod-btn" data-mod="win" type="button">Win</button>
+        <button class="key-btn" data-key="esc" type="button">Esc</button>
+        <button class="key-btn" data-key="tab" type="button">Tab</button>
+        <button class="key-btn" data-key="backspace" type="button">&#9003;</button>
+        <button class="key-btn" data-key="enter" type="button">&#9166;</button>
+      </div>
+
+      <div class="mouse-buttons">
+        <button id="btn-left" class="mouse-btn" type="button">Left Click</button>
+        <button id="btn-middle" class="mouse-btn mouse-btn-mid" type="button">Mid</button>
+        <button id="btn-right" class="mouse-btn" type="button">Right Click</button>
+      </div>
+    </main>
+
+    <!-- TAB 2: Keyboard & Shortcuts View -->
+    <main id="view-keyboard" class="main-area view-panel">
+      <div class="kb-panel">
+        <div class="kb-composer">
+          <input
+            id="kb-direct-input"
+            class="kb-direct-input"
+            type="text"
+            placeholder="Type live, or paste text and press Send…"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+          />
+          <button id="btn-send-text" class="kb-send-btn" type="button">Send</button>
+        </div>
+
+        <div class="kb-section-label">Modifiers (Tap to latch for next key)</div>
+        <div class="kb-grid kb-grid-4">
+          <button class="key-btn mod-btn" data-mod="ctrl" type="button">Ctrl</button>
+          <button class="key-btn mod-btn" data-mod="alt" type="button">Alt</button>
+          <button class="key-btn mod-btn" data-mod="shift" type="button">Shift</button>
+          <button class="key-btn mod-btn" data-mod="win" type="button">Win</button>
+        </div>
+
+        <div class="kb-section-label">Shortcuts &amp; Window Control</div>
+        <div class="kb-grid kb-grid-4">
+          <button class="key-btn" data-key="esc" type="button">Esc</button>
+          <button class="key-btn" data-key="tab" type="button">Tab</button>
+          <button class="key-btn" data-key="f11" type="button">F11</button>
+          <button class="key-btn" data-combo="alt+tab" type="button">Alt+Tab</button>
+          <button class="key-btn" data-combo="ctrl+t" type="button">Ctrl+T</button>
+          <button class="key-btn" data-combo="ctrl+w" type="button">Ctrl+W</button>
+          <button class="key-btn" data-combo="ctrl+shift+t" type="button">Reopen Tab</button>
+          <button class="key-btn" data-combo="ctrl+l" type="button">Address Bar</button>
+          <button class="key-btn" data-combo="ctrl+c" type="button">Copy</button>
+          <button class="key-btn" data-combo="ctrl+v" type="button">Paste</button>
+          <button class="key-btn" data-combo="ctrl+z" type="button">Undo</button>
+          <button class="key-btn" data-combo="win+d" type="button">Desktop</button>
+        </div>
+
+        <div class="kb-section-label">Navigation &amp; Arrow Keys</div>
+        <div class="kb-nav-layout">
+          <div class="kb-grid kb-grid-2">
+            <button class="key-btn" data-key="home" type="button">Home</button>
+            <button class="key-btn" data-key="end" type="button">End</button>
+            <button class="key-btn" data-key="page_up" type="button">PgUp</button>
+            <button class="key-btn" data-key="page_down" type="button">PgDn</button>
+            <button class="key-btn" data-key="space" type="button">Space</button>
+            <button class="key-btn" data-key="delete" type="button">Del</button>
+          </div>
+
+          <div class="arrow-pad">
+            <div></div>
+            <button class="key-btn arrow-btn" data-key="up" type="button">&#9650;</button>
+            <button class="key-btn" data-key="backspace" type="button">&#9003;</button>
+            <button class="key-btn arrow-btn" data-key="left" type="button">&#9664;</button>
+            <button class="key-btn arrow-btn" data-key="down" type="button">&#9660;</button>
+            <button class="key-btn arrow-btn" data-key="right" type="button">&#9654;</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 3: Media Remote View -->
+    <main id="view-media" class="main-area view-panel">
+      <div class="media-panel">
+        <div class="kb-section-label">System Media &amp; Volume</div>
+        <div class="media-hero-grid">
+          <button class="key-btn media-btn" data-key="media_volume_down" type="button">
+            <span class="media-icon">&#128265;</span>
+            <span>Vol &minus;</span>
+          </button>
+          <button class="key-btn media-btn media-btn-primary" data-key="media_play_pause" type="button">
+            <span class="media-icon">&#9199;</span>
+            <span>Play / Pause</span>
+          </button>
+          <button class="key-btn media-btn" data-key="media_volume_up" type="button">
+            <span class="media-icon">&#128266;</span>
+            <span>Vol +</span>
+          </button>
+        </div>
+
+        <div class="kb-grid kb-grid-3">
+          <button class="key-btn media-sub-btn" data-key="media_previous" type="button">&#9198; Prev Track</button>
+          <button class="key-btn media-sub-btn" data-key="media_volume_mute" type="button">&#128263; Mute</button>
+          <button class="key-btn media-sub-btn" data-key="media_next" type="button">&#9197; Next Track</button>
+        </div>
+
+        <div class="kb-section-label">Video &amp; YouTube Shortcuts</div>
+        <div class="kb-grid kb-grid-3">
+          <button class="key-btn media-sub-btn" data-key="j" type="button">&#8634; &minus;10s (J)</button>
+          <button class="key-btn media-sub-btn" data-key="k" type="button">&#9199; Pause (K)</button>
+          <button class="key-btn media-sub-btn" data-key="l" type="button">&#8635; +10s (L)</button>
+          <button class="key-btn media-sub-btn" data-key="left" type="button">&#9664; &minus;5s</button>
+          <button class="key-btn media-sub-btn" data-key="f" type="button">&#9974; Fullscreen (F)</button>
+          <button class="key-btn media-sub-btn" data-key="right" type="button">&#9654; +5s</button>
+          <button class="key-btn media-sub-btn" data-key="c" type="button">CC Captions</button>
+          <button class="key-btn media-sub-btn" data-key="m" type="button">Player Mute (M)</button>
+          <button class="key-btn media-sub-btn" data-key="esc" type="button">Exit Fullscreen</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 4: Settings View -->
+    <main id="view-settings" class="main-area view-panel">
+      <div class="settings-panel">
+        <div class="setting-card">
+          <div class="setting-header">
+            <span>Pointer Sensitivity</span>
+            <span id="lbl-sensitivity" class="setting-val">1.65x</span>
+          </div>
+          <input id="rng-sensitivity" class="setting-slider" type="range" min="0.6" max="3.5" step="0.05" value="1.65" />
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-header">
+            <span>Scroll Speed</span>
+            <span id="lbl-scroll-speed" class="setting-val">1.0x</span>
+          </div>
+          <input id="rng-scroll-speed" class="setting-slider" type="range" min="0.4" max="2.5" step="0.1" value="1.0" />
+        </div>
+
+        <div class="setting-card setting-row">
+          <div>
+            <div class="setting-title">Natural Two-Finger Scroll</div>
+            <div class="setting-sub">Content follows finger direction</div>
+          </div>
+          <input id="chk-natural-scroll" class="setting-toggle" type="checkbox" checked />
+        </div>
+
+        <div class="setting-card setting-row">
+          <div>
+            <div class="setting-title">Haptic Feedback</div>
+            <div class="setting-sub">Vibrate on clicks &amp; gestures (Android)</div>
+          </div>
+          <input id="chk-haptics" class="setting-toggle" type="checkbox" checked />
+        </div>
+
+        <div class="setting-card setting-row">
+          <div>
+            <div class="setting-title">Dark Theme</div>
+            <div class="setting-sub">Low-glare OLED dark palette</div>
+          </div>
+          <input id="chk-dark-theme" class="setting-toggle" type="checkbox" checked />
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-title">Connection &amp; Pairing</div>
+          <div class="setting-sub" style="margin-bottom: 10px;">
+            If your home-screen app gets stuck after a server reset, enter the 4-digit PIN shown on your PC or scan a QR code.
+          </div>
+          <div class="kb-grid kb-grid-2">
+            <button id="btn-open-pair-modal" class="key-btn" type="button">Pair with PIN / QR</button>
+            <button id="btn-hard-reset" class="key-btn" type="button">Reset Saved Auth</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="tabbar">
+      <button class="tab-btn active" data-tab="view-touchpad" type="button">Touchpad</button>
+      <button class="tab-btn" data-tab="view-keyboard" type="button">Keyboard</button>
+      <button class="tab-btn" data-tab="view-media" type="button">Media</button>
+      <button class="tab-btn" data-tab="view-settings" type="button">Settings</button>
+    </nav>
+
+    <!-- In-App Connection / PIN / QR Scanner Modal -->
+    <div id="pair-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-title">Connect to PC</div>
+        <div id="pair-modal-desc" class="modal-sub">
+          Enter the 4-digit PIN displayed in your PC terminal to trust and remember this phone.
+        </div>
+
+        <form id="pair-form" class="pair-form">
+          <input
+            id="pin-input"
+            class="pin-input"
+            type="tel"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="4"
+            placeholder="4-digit PIN"
+            autocomplete="off"
+          />
+          <button class="kb-send-btn pair-submit-btn" type="submit">Verify PIN &amp; Connect</button>
+        </form>
+
+        <div id="pair-error" class="pair-error hidden"></div>
+
+        <div class="modal-divider">or paste / scan QR URL</div>
+        <div class="kb-composer">
+          <input
+            id="qr-url-input"
+            class="kb-direct-input"
+            type="text"
+            placeholder="Paste URL or token…"
+            autocomplete="off"
+          />
+          <button id="btn-apply-url" class="key-btn" style="padding: 0 14px;" type="button">Apply</button>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-retry-now" class="key-btn" type="button">Retry Reconnect</button>
+          <button id="btn-close-modal" class="key-btn" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js?v=4"></script>
+</body>
+</html>

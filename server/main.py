@@ -1,0 +1,292 @@
+from contextlib import asynccontextmanager
+import os
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+from fastapi import FastAPI, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+import uvicorn
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from server.auth import SessionAuth, TokenBucketRateLimiter, validate_ws_message
+from server.input_backend import create_backend
+from server.qr import get_lan_ip, print_pairing_banner
+
+CLIENT_DIR = ROOT_DIR / "client"
+
+auth = SessionAuth()
+backend = create_backend()
+active_clients: set[WebSocket] = set()
+
+_rem_x: float = 0.0
+_rem_y: float = 0.0
+_scroll_rem_x: float = 0.0
+_scroll_rem_y: float = 0.0
+
+
+def _reclaim_port_if_in_use(host: str, port: int) -> None:
+    """
+    If a previous AirControl server process is still listening on (host, port),
+    terminate it cleanly so launching `run.bat` or `python server/main.py` is idempotent.
+    """
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        try:
+            probe.bind((host, port))
+            return
+        except OSError:
+            pass
+
+    if sys.platform != "win32":
+        return
+
+    my_pid = os.getpid()
+    try:
+        out = subprocess.check_output(
+            ["netstat", "-ano", "-p", "TCP"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        )
+        pids_to_stop: set[int] = set()
+        target_suffix = f":{port}"
+        for line in out.splitlines():
+            parts = line.split()
+            if len(parts) >= 5 and parts[0].upper() == "TCP" and parts[3].upper() == "LISTENING":
+                local_addr = parts[1]
+                if local_addr.endswith(target_suffix):
+                    try:
+                        pid = int(parts[4])
+                        if pid > 0 and pid != my_pid:
+                            pids_to_stop.add(pid)
+                    except ValueError:
+                        pass
+
+        for pid in pids_to_stop:
+            print(f"[AirControl] Stopping previous server instance on port {port} (PID {pid})...")
+            subprocess.run(
+                ["taskkill", "/PID", str(pid), "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+
+        if pids_to_stop:
+            for _ in range(20):
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as check_sock:
+                    try:
+                        check_sock.bind((host, port))
+                        return
+                    except OSError:
+                        time.sleep(0.1)
+    except Exception as exc:
+        print(f"[AirControl] Could not free port {port}: {exc}")
+
+
+def _start_panic_hotkey_listener():
+    """
+    Listen globally on the PC for Ctrl+Alt+Shift+Q.
+    When pressed, release any held mouse buttons and terminate the server.
+    """
+    try:
+        from pynput import keyboard
+
+        def on_panic() -> None:
+            print("\n[AirControl] PANIC HOTKEY (Ctrl+Alt+Shift+Q) pressed! Stopping server immediately.")
+            if hasattr(backend, "release_all"):
+                backend.release_all()
+            os._exit(0)
+
+        hotkey = keyboard.GlobalHotKeys({"<ctrl>+<alt>+<shift>+q": on_panic})
+        hotkey.daemon = True
+        hotkey.start()
+        return hotkey
+    except Exception as exc:
+        print(f"[AirControl] Warning: could not register panic hotkey: {exc}")
+        return None
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    listener = _start_panic_hotkey_listener()
+    try:
+        yield
+    finally:
+        if listener is not None:
+            try:
+                listener.stop()
+            except Exception:
+                pass
+        if hasattr(backend, "release_all"):
+            backend.release_all()
+
+
+app = FastAPI(title="AirControl", docs_url=None, redoc_url=None, lifespan=lifespan)
+
+
+class PairRequest(BaseModel):
+    pin: str = ""
+    token: str = ""
+
+
+@app.get("/")
+async def index(token: str | None = Query(default=None)):
+    return FileResponse(
+        CLIENT_DIR / "index.html",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/manifest.json")
+async def manifest():
+    return FileResponse(
+        CLIENT_DIR / "manifest.json",
+        media_type="application/manifest+json",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.post("/api/pair")
+async def pair_device(req: PairRequest, request: Request):
+    client_ip = request.client.host if request.client else "local"
+    lockout_rem = auth.check_pin_lockout(client_ip)
+    if lockout_rem > 0:
+        return JSONResponse(
+            status_code=429,
+            content={
+                "ok": False,
+                "error": f"Too many failed attempts. Try again in {int(lockout_rem) + 1}s.",
+            },
+        )
+
+    if auth.verify_pin(req.pin, client_ip=client_ip):
+        device_token = auth.issue_device_token()
+        print(f"[AirControl] Device paired via PIN from {client_ip}")
+        return {
+            "ok": True,
+            "token": auth.token,
+            "device_token": device_token,
+        }
+
+    return JSONResponse(
+        status_code=401,
+        content={"ok": False, "error": "Invalid 4-digit PIN. Check your PC terminal."},
+    )
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(
+    websocket: WebSocket,
+    token: str | None = Query(default=None),
+    device: str | None = Query(default=None),
+):
+    global _rem_x, _rem_y, _scroll_rem_x, _scroll_rem_y
+
+    has_valid_token = auth.verify_token(token)
+    is_trusted = auth.is_trusted_device(device)
+
+    if not has_valid_token and not is_trusted:
+        await websocket.close(code=4401, reason="Invalid or missing token")
+        return
+
+    if not is_trusted:
+        await websocket.close(code=4403, reason="PIN required for new device")
+        return
+
+    await websocket.accept()
+    active_clients.add(websocket)
+    limiter = TokenBucketRateLimiter(rate_per_sec=320.0, burst=120.0)
+    client_host = websocket.client.host if websocket.client else "unknown"
+    print(f"[AirControl] Phone connected from {client_host}")
+
+    try:
+        while True:
+            raw_msg = await websocket.receive_json()
+            if not limiter.allow():
+                continue
+
+            msg = validate_ws_message(raw_msg)
+            if msg is None:
+                continue
+
+            msg_type = msg["t"]
+
+            if msg_type == "m":
+                dx = msg["dx"] + _rem_x
+                dy = msg["dy"] + _rem_y
+                ix, iy = int(dx), int(dy)
+                _rem_x = dx - ix
+                _rem_y = dy - iy
+                if ix != 0 or iy != 0:
+                    backend.move_relative(ix, iy)
+
+            elif msg_type == "c":
+                backend.click(button=msg["b"], count=msg["n"])
+
+            elif msg_type == "md":
+                backend.mouse_down(button=msg["b"])
+
+            elif msg_type == "mu":
+                backend.mouse_up(button=msg["b"])
+
+            elif msg_type == "s":
+                sx = msg["dx"] + _scroll_rem_x
+                sy = msg["dy"] + _scroll_rem_y
+                isx, isy = int(sx), int(sy)
+                _scroll_rem_x = sx - isx
+                _scroll_rem_y = sy - isy
+                if isx != 0 or isy != 0:
+                    backend.scroll(isx, isy)
+
+            elif msg_type == "z":
+                if msg["dy"] != 0:
+                    backend.zoom(msg["dy"])
+
+            elif msg_type == "k":
+                backend.type_text(msg["v"])
+
+            elif msg_type == "key":
+                backend.send_key(msg["k"], msg["m"])
+
+            elif msg_type == "p":
+                await websocket.send_json({"t": "p"})
+
+    except WebSocketDisconnect:
+        print(f"[AirControl] Phone disconnected ({client_host})")
+    except Exception as exc:
+        print(f"[AirControl] Connection closed ({client_host}): {exc}")
+    finally:
+        active_clients.discard(websocket)
+        if hasattr(backend, "release_all"):
+            backend.release_all()
+
+
+app.mount("/static", StaticFiles(directory=str(CLIENT_DIR)), name="static")
+
+
+def main() -> None:
+    port = int(os.environ.get("AIRCONTROL_PORT", "8765"))
+    lan_ip = get_lan_ip()
+    _reclaim_port_if_in_use(lan_ip, port)
+
+    pairing_url = f"http://{lan_ip}:{port}/?token={auth.token}"
+    print_pairing_banner(pairing_url, pin=auth.pin)
+
+    uvicorn.run(
+        app,
+        host=lan_ip,
+        port=port,
+        log_level="warning",
+        ws_per_message_deflate=False,
+    )
+
+
+if __name__ == "__main__":
+    main()
