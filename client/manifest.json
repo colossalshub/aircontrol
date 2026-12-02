@@ -1,13 +1,13 @@
 {
   "name": "AirControl Remote",
   "short_name": "AirControl",
-  "description": "Wireless PC Touchpad, Keyboard & Media Remote",
+  "description": "Wireless PC touchpad and keyboard",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d0f14",
-  "theme_color": "#0d0f14",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
   "icons": [
     {
       "src": "/static/icons/icon.svg",

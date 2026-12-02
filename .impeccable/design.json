@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T04:24:00+08:00",
+  "title": "Design System: AirControl",
+  "extensions": {
+    "colorMeta": {
+      "spill": {
+        "role": "primary",
+        "displayName": "Cool Spill",
+        "canonical": "oklch(88.2% 0.057 270.0)",
+        "tonalRamp": ["#040823", "#1a2341", "#364061", "#546082", "#7581a6", "#97a4ca", "#bac8f0", "#e8eeff"]
+      },
+      "spill-ink": {
+        "role": "primary",
+        "displayName": "Spill Ink",
+        "canonical": "oklch(19.6% 0.015 266.8)",
+        "tonalRamp": ["#080b12", "#22252d", "#3e424a", "#5d616a", "#7e828c", "#a1a5af", "#c5c9d3", "#eaeef9"]
+      },
+      "link-lamp": {
+        "role": "secondary",
+        "displayName": "Link Lamp",
+        "canonical": "oklch(79.7% 0.164 159.7)",
+        "tonalRamp": ["#000f06", "#002e1a", "#004f31", "#00744a", "#009b64", "#03c380", "#4fe9a3", "#c3ffdd"]
+      },
+      "warm-lamp": {
+        "role": "tertiary",
+        "displayName": "Warm Lamp",
+        "canonical": "oklch(76.3% 0.121 64.6)",
+        "tonalRamp": ["#150800", "#381e00", "#603700", "#8b5100", "#b37125", "#d9944d", "#ffb873", "#ffead8"]
+      },
+      "stopped-link": {
+        "role": "tertiary",
+        "displayName": "Stopped Link",
+        "canonical": "oklch(68.9% 0.200 29.7)",
+        "tonalRamp": ["#1f0000", "#4d0100", "#800400", "#b80800", "#e14030", "#ff7461", "#ffb3a6", "#ffe9e5"]
+      },
+      "room": {
+        "role": "neutral",
+        "displayName": "Room Black",
+        "canonical": "oklch(15.0% 0.011 267.7)",
+        "tonalRamp": ["#090b10", "#23252b", "#3f4248", "#5e6168", "#7f8289", "#a2a5ac", "#c6c9d1", "#ebeef6"]
+      },
+      "pad": {
+        "role": "neutral",
+        "displayName": "Cooler Pad",
+        "canonical": "oklch(23.3% 0.035 266.6)",
+        "tonalRamp": ["#050a1a", "#1d2536", "#394255", "#586176", "#798298", "#9ba5bc", "#bfc9e1", "#e7efff"]
+      },
+      "pad-hot": {
+        "role": "neutral",
+        "displayName": "Pad Under Hand",
+        "canonical": "oklch(27.1% 0.044 265.0)",
+        "tonalRamp": ["#040a1d", "#1b243a", "#37425a", "#55617b", "#76829d", "#98a5c1", "#bbc9e6", "#e7efff"]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "oklch(19.1% 0.017 264.0)",
+        "tonalRamp": ["#080b13", "#21252e", "#3d424c", "#5c616c", "#7d828d", "#9fa5b0", "#c3c9d5", "#e9effb"]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Monitor White",
+        "canonical": "oklch(96.0% 0.009 258.3)",
+        "tonalRamp": ["#090b0f", "#22252a", "#3f4247", "#5e6166", "#7f8388", "#a2a5ab", "#c5c9cf", "#ebeff5"]
+      },
+      "text-dim": {
+        "role": "neutral",
+        "displayName": "Dim Type",
+        "canonical": "oklch(80.7% 0.030 266.3)",
+        "tonalRamp": ["#060b18", "#1e2534", "#3b4252", "#596173", "#7a8295", "#9ca5b8", "#c0c9dd", "#e7efff"]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(32.9% 0.036 264.8)",
+        "tonalRamp": ["#050a1a", "#1c2537", "#394256", "#576176", "#788299", "#9aa5bc", "#bec9e1", "#e7efff"]
+      },
+      "light-room": {
+        "role": "neutral",
+        "displayName": "Daylight Room",
+        "canonical": "oklch(89.6% 0.016 262.7)",
+        "tonalRamp": ["#080b12", "#21252d", "#3d424b", "#5c616b", "#7d838c", "#a0a5b0", "#c3c9d4", "#e9effa"]
+      },
+      "light-pad": {
+        "role": "neutral",
+        "displayName": "Daylight Pad",
+        "canonical": "oklch(97.3% 0.007 268.5)",
+        "tonalRamp": ["#0a0b0e", "#242529", "#404246", "#5f6165", "#808287", "#a3a5aa", "#c7c9ce", "#eceef3"]
+      },
+      "light-pad-hot": {
+        "role": "neutral",
+        "displayName": "Daylight Pad Hot",
+        "canonical": "oklch(100% 0 0)",
+        "tonalRamp": ["#0b0b0b", "#252525", "#424242", "#616161", "#828282", "#a5a5a5", "#c9c9c9", "#eeeeee"]
+      },
+      "light-sheet": {
+        "role": "neutral",
+        "displayName": "Daylight Sheet",
+        "canonical": "oklch(95.7% 0.007 260.7)",
+        "tonalRamp": ["#090b0e", "#232529", "#404246", "#5f6166", "#808287", "#a2a5aa", "#c6c9ce", "#eceff4"]
+      },
+      "light-text": {
+        "role": "neutral",
+        "displayName": "Daylight Ink",
+        "canonical": "oklch(20.9% 0.017 264.1)",
+        "tonalRamp": ["#080b12", "#21252e", "#3d424b", "#5c616b", "#7d828d", "#a0a5b0", "#c3c9d5", "#e9effa"]
+      },
+      "light-text-dim": {
+        "role": "neutral",
+        "displayName": "Daylight Dim",
+        "canonical": "oklch(39.5% 0.040 265.6)",
+        "tonalRamp": ["#040a1c", "#1c2538", "#384258", "#566178", "#77829b", "#99a5bf", "#bdc9e4", "#e7efff"]
+      },
+      "light-spill": {
+        "role": "primary",
+        "displayName": "Daylight Spill",
+        "canonical": "oklch(90.0% 0.029 266.4)",
+        "tonalRamp": ["#060b17", "#1e2533", "#3b4252", "#5a6172", "#7a8294", "#9da5b8", "#c0c9dd", "#e7efff"]
+      },
+      "light-spill-ink": {
+        "role": "primary",
+        "displayName": "Daylight Spill Ink",
+        "canonical": "oklch(20.9% 0.017 264.1)",
+        "tonalRamp": ["#080b12", "#21252e", "#3d424b", "#5c616b", "#7d828d", "#a0a5b0", "#c3c9d5", "#e9effa"]
+      },
+      "light-link-lamp": {
+        "role": "secondary",
+        "displayName": "Daylight Link",
+        "canonical": "oklch(51.2% 0.117 157.5)",
+        "tonalRamp": ["#000f06", "#002e19", "#00502e", "#007446", "#379766", "#5ebb88", "#83e0ab", "#c4ffda"]
+      },
+      "light-warm-lamp": {
+        "role": "tertiary",
+        "displayName": "Daylight Warm",
+        "canonical": "oklch(48.5% 0.107 59.8)",
+        "tonalRamp": ["#160700", "#3a1c00", "#633400", "#8c5013", "#b1723a", "#d6945e", "#fdb981", "#ffeada"]
+      },
+      "light-stopped-link": {
+        "role": "tertiary",
+        "displayName": "Daylight Stop",
+        "canonical": "oklch(50.0% 0.182 29.5)",
+        "tonalRamp": ["#1f0000", "#4d0100", "#800200", "#b12015", "#da4a3b", "#ff7461", "#ffb3a7", "#ffe9e5"]
+      },
+      "light-line": {
+        "role": "neutral",
+        "displayName": "Daylight Hairline",
+        "canonical": "oklch(84.9% 0.023 260.7)",
+        "tonalRamp": ["#060b15", "#1f2530", "#3b424f", "#5a626f", "#7b8391", "#9da6b4", "#c1cad9", "#e6efff"]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Sheet titles and the pairing title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The product name. Group titles match the size and weight at a slightly looser tracking."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Page default. Supporting setting lines drop to 14px at the same weight."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "The status word and the gesture badge."
+      }
+    },
+    "shadows": [
+      {
+        "name": "pad",
+        "value": "0 10px 24px rgba(0, 0, 0, 0.32)",
+        "purpose": "The touchpad. Light theme replaces this token with 0 10px 24px rgba(20, 24, 32, 0.12)."
+      },
+      {
+        "name": "sheet",
+        "value": "0 -10px 32px rgba(0, 0, 0, 0.38)",
+        "purpose": "Bottom sheets, cast upward. Literal in both themes."
+      },
+      {
+        "name": "pairing",
+        "value": "0 -12px 36px rgba(0, 0, 0, 0.4)",
+        "purpose": "The pairing card. Literal in both themes."
+      },
+      {
+        "name": "frame",
+        "value": "16px 24px 48px rgba(0, 0, 0, 0.38)",
+        "purpose": "The centered column from 800px up. Literal in both themes."
+      },
+      {
+        "name": "lamp-contact",
+        "value": "0 1px 2px rgba(0, 0, 0, 0.45)",
+        "purpose": "The 10px status dot."
+      },
+      {
+        "name": "thumb",
+        "value": "0 2px 4px rgba(0, 0, 0, 0.35)",
+        "purpose": "The slider knob."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Shared easing for the finger, the pad hint, and the toggle knob."
+      },
+      {
+        "name": "finger",
+        "value": "160ms",
+        "purpose": "Opacity of the finger spill."
+      },
+      {
+        "name": "hint",
+        "value": "220ms",
+        "purpose": "Opacity of the pad hint."
+      },
+      {
+        "name": "toggle",
+        "value": "180ms",
+        "purpose": "Travel of the toggle knob."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "frame",
+        "value": "800px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Status",
+      "kind": "nav",
+      "description": "Lamp, product name, and one connection word.",
+      "html": "<button class=\"ds-status\" type=\"button\"><span class=\"ds-lamp\"></span><span class=\"ds-status-copy\"><span class=\"ds-status-name\">AirControl</span><span class=\"ds-status-word\">Connected</span></span></button>",
+      "css": ".ds-status { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 6px; background: none; border: none; border-radius: 12px; color: #eef2f8; font-family: \"Source Sans 3\", \"Segoe UI\", sans-serif; text-align: left; cursor: pointer; } .ds-status:focus-visible { outline: 2px solid #c9d7ff; outline-offset: 2px; } .ds-lamp { width: 10px; height: 10px; border-radius: 50%; background: #3ddc97; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45); } .ds-status-copy { display: flex; flex-direction: column; } .ds-status-name { font-size: 16px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; } .ds-status-word { font-size: 13px; font-weight: 600; line-height: 1.35; color: #3ddc97; }"
+    },
+    {
+      "name": "Pill button",
+      "kind": "button",
+      "refersTo": "button-pill",
+      "description": "Trailing actions such as Type, Keys, Settings, and Close.",
+      "html": "<button class=\"ds-pill\" type=\"button\">Keys</button>",
+      "css": ".ds-pill { min-height: 44px; padding: 0 12px; background: transparent; color: #eef2f8; border: 1px solid #2c3548; border-radius: 999px; font-family: \"Source Sans 3\", \"Segoe UI\", sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; } .ds-pill:focus-visible { outline: 2px solid #c9d7ff; outline-offset: 2px; } .ds-pill:active, .ds-pill[aria-expanded=\"true\"] { background: #c9d7ff; border-color: #c9d7ff; color: #12151c; }"
+    },
+    {
+      "name": "Key",
+      "kind": "button",
+      "refersTo": "button-key",
+      "description": "Thumb-stack and sheet keys. Pressed and latched keys invert to the spill.",
+      "html": "<button class=\"ds-key\" type=\"button\">Ctrl</button>",
+      "css": ".ds-key { min-height: 48px; min-width: 72px; background: #161d2e; color: #eef2f8; border: 1px solid #2c3548; border-radius: 14px; font-family: \"Source Sans 3\", \"Segoe UI\", sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; } .ds-key:focus-visible { outline: 2px solid #c9d7ff; outline-offset: 2px; } .ds-key:active, .ds-key.active { background: #c9d7ff; border-color: #c9d7ff; color: #12151c; }"
+    },
+    {
+      "name": "Mouse key",
+      "kind": "button",
+      "refersTo": "button-mouse",
+      "description": "Left, Middle, and Right under the pad.",
+      "html": "<button class=\"ds-mouse\" type=\"button\">Left</button>",
+      "css": ".ds-mouse { min-height: 56px; min-width: 88px; background: #161d2e; color: #eef2f8; border: 1px solid #2c3548; border-radius: 16px; font-family: \"Source Sans 3\", \"Segoe UI\", sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; } .ds-mouse:focus-visible { outline: 2px solid #c9d7ff; outline-offset: 2px; } .ds-mouse:active, .ds-mouse.held { background: #c9d7ff; border-color: #c9d7ff; color: #12151c; }"
+    },
+    {
+      "name": "Send",
+      "kind": "button",
+      "refersTo": "button-send",
+      "description": "Sends the text field beside it.",
+      "html": "<button class=\"ds-send\" type=\"button\">Send</button>",
+      "css": ".ds-send { min-height: 48px; padding: 0 16px; background: #c9d7ff; color: #12151c; border: none; border-radius: 14px; font-family: \"Source Sans 3\", \"Segoe UI\", sans-serif; font-size: 16px; font-weight: 600; cursor: pointer; } .ds-send:focus-visible { outline: 2px solid #c9d7ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Direct typing and paste on the Keys sheet.",
+      "html": "<input class=\"ds-field\" type=\"text\" placeholder=\"Type here, or paste and send\" />",
+      "css": ".ds-field { width: 220px; min-height: 48px; padding: 0 14px; background: #161d2e; color: #eef2f8; border: 1px solid #2c3548; border-radius: 14px; font-family: \"Source Sans 3\", \"Segoe UI\", sans-serif; font-size: 16px; font-weight: 400; caret-color: #eef2f8; } .ds-field::placeholder { color: #b7c0d4; } .ds-field:focus { outline: none; border-color: #c9d7ff; }"
+    },
+    {
+      "name": "PIN field",
+      "kind": "input",
+      "refersTo": "input-pin",
+      "description": "Centered tabular PIN on the pairing card.",
+      "html": "<input class=\"ds-pin\" type=\"text\" inputmode=\"numeric\" value=\"2580\" aria-label=\"PIN\" />",
+      "css": ".ds-pin { width: 220px; min-height: 56px; padding: 8px 12px; background: #161d2e; color: #eef2f8; border: 1px solid #2c3548; border-radius: 14px; font-family: \"Source Sans 3\", \"Segoe UI\", sans-serif; font-size: 28px; font-weight: 600; letter-spacing: 0.28em; text-align: center; font-variant-numeric: tabular-nums; caret-color: #eef2f8; } .ds-pin:focus { outline: none; border-color: #c9d7ff; }"
+    },
+    {
+      "name": "Touchpad",
+      "kind": "custom",
+      "refersTo": "card-pad",
+      "description": "The lit field, with the spill under the finger.",
+      "html": "<div class=\"ds-pad\"><div class=\"ds-finger\"></div></div>",
+      "css": ".ds-pad { position: relative; height: 220px; border-radius: 22px; overflow: hidden; background: radial-gradient(120% 80% at 50% 42%, rgba(201, 215, 255, 0.16), rgba(201, 215, 255, 0) 62%), #161d2e; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32); } .ds-finger { position: absolute; left: 50%; top: 42%; width: 76px; height: 76px; margin-left: -38px; margin-top: -38px; border-radius: 50%; background: radial-gradient(circle, rgba(238, 242, 248, 0.62) 0%, rgba(201, 215, 255, 0.28) 38%, rgba(201, 215, 255, 0) 70%); }"
+    },
+    {
+      "name": "Sheet",
+      "kind": "card",
+      "refersTo": "card-sheet",
+      "description": "Keys and Settings, covering the pad from the bottom.",
+      "html": "<section class=\"ds-sheet\"><div class=\"ds-handle\"></div><h2 class=\"ds-sheet-title\">Keys</h2></section>",
+      "css": ".ds-sheet { width: 280px; padding: 0 0 16px; background: #10141c; color: #eef2f8; border-radius: 22px 22px 0 0; box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.38); font-family: \"Source Sans 3\", \"Segoe UI\", sans-serif; } .ds-handle { width: 36px; height: 4px; margin: 8px auto 0; border-radius: 999px; background: #2c3548; } .ds-sheet-title { margin: 12px 18px 0; font-size: 22px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Monitor Spill",
+    "overview": "The phone is the dark room. The touchpad is the only screen still on: a cooler field, washed with a cool spill, with the rest of the chrome quiet enough to ignore while the person watches the PC. Connection is a lamp and one word. Controls sit in the thumb stack, or on sheets that cover the pad and then leave.\n\nThe signature is the spill under the finger. A latched or pressed control inverts to that same cool field with dark ink. Source Sans 3, self-hosted at two weights, carries every label. This world refuses a neon costume and a gray tabbed remote.\n\nThe light theme is the same objects on a daylight field. It stays off until Settings turns it on, and it only swaps the custom properties on `body.light-theme`. The home-screen mark is a hand-authored SVG of the room, the pad, a spill dot, and the link lamp.",
+    "keyCharacteristics": [
+      "Room black behind a single cooler pad",
+      "Link, warm, and stopped lamps are connection state",
+      "Latched controls invert to the cool spill",
+      "Soft contact shadows, with the light kept on the pad",
+      "One face, two weights",
+      "Light theme retints the same tokens and leaves the layout alone"
+    ],
+    "rules": [
+      {
+        "name": "The Lamp Rule",
+        "body": "The status lamp and the one state word use the link lamp while connected, the warm lamp while connecting or reconnecting, and the stopped-link color when the link has stopped. The pair-error line uses that stopped-link color. The checked toggle is the other place the link lamp appears.",
+        "section": "colors"
+      },
+      {
+        "name": "The Spill Rule",
+        "body": "The cool spill is the finger, the pad wash, focus, and the latched control. Chrome at rest stays on the pad color with a hairline.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Theme Swap Rule",
+        "body": "Light theme replaces the custom properties under `body.light-theme`. It keeps the same layout, typeface, and radii.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Weights Rule",
+        "body": "Only 400 and 600 are hosted. Supporting copy stays at 400. Names, controls, state, and titles stay at 600.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Chrome Glow Rule",
+        "body": "Radial light is the pad wash and the finger spill. Borders, lamps, and buttons carry no colored halo.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Radius Follows the Object Rule",
+        "body": "Pills are for trailing actions and tracks. The pad and the sheets share 22px. Keys share 14px.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** keep the default on room black, with the pad as the only lit field.",
+      "**Do** show connection as a 10px lamp and one state word, in the link, warm, or stopped color for that state.",
+      "**Do** invert a latched, pressed, or selected control to the cool spill with spill ink.",
+      "**Do** open secondary tools as bottom sheets over the pad, then dismiss them.",
+      "**Do** set type in self-hosted Source Sans 3 at 400 or 600.",
+      "**Do** switch theme by applying `body.light-theme`, which replaces the custom properties."
+    ],
+    "donts": [
+      "**Don't** put a neon glow, a colored halo, or gradient type on the chrome.",
+      "**Don't** turn the phone into a gray tabbed remote or a set of peer panels.",
+      "**Don't** use the warm lamp except while connecting or reconnecting.",
+      "**Don't** use the stopped-link color except for a stopped link or a pair error.",
+      "**Don't** load another typeface or a third weight."
+    ]
+  }
+}

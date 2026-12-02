@@ -16,11 +16,16 @@
   const btnRight = document.getElementById("btn-right");
 
   // Settings elements
+  const touchIndicator = document.getElementById("touch-indicator");
   const rngSensitivity = document.getElementById("rng-sensitivity");
   const lblSensitivity = document.getElementById("lbl-sensitivity");
   const rngScrollSpeed = document.getElementById("rng-scroll-speed");
   const lblScrollSpeed = document.getElementById("lbl-scroll-speed");
   const chkNaturalScroll = document.getElementById("chk-natural-scroll");
+  const chkScrollMomentum = document.getElementById("chk-scroll-momentum");
+  const chkSmoothFilter = document.getElementById("chk-smooth-filter");
+  const profileButtons = document.querySelectorAll("#profile-selector .segment-btn");
+  const lblProfileDesc = document.getElementById("lbl-profile-desc");
   const chkHaptics = document.getElementById("chk-haptics");
   const chkDarkTheme = document.getElementById("chk-dark-theme");
   const btnOpenPairModal = document.getElementById("btn-open-pair-modal");
@@ -48,23 +53,70 @@
 
   const settings = {
     sensitivity: parseFloat(localStorage.getItem("aircontrol_sensitivity") || "1.65"),
+    profile: localStorage.getItem("aircontrol_profile") || "smooth",
+    smoothFilter: localStorage.getItem("aircontrol_smooth_filter") !== "false",
     scrollSpeed: parseFloat(localStorage.getItem("aircontrol_scroll_speed") || "1.0"),
     naturalScroll: localStorage.getItem("aircontrol_natural_scroll") !== "false",
+    scrollMomentum: localStorage.getItem("aircontrol_scroll_momentum") !== "false",
     haptics: localStorage.getItem("aircontrol_haptics") !== "false",
     darkTheme: localStorage.getItem("aircontrol_dark_theme") !== "false",
   };
+
+  function updateProfileUI() {
+    profileButtons.forEach((btn) => {
+      const p = btn.getAttribute("data-profile");
+      btn.classList.toggle("active", p === settings.profile);
+    });
+    if (lblProfileDesc) {
+      if (settings.profile === "precise") {
+        lblProfileDesc.textContent = "Linear tracking. A slow finger stays exact.";
+      } else if (settings.profile === "fast") {
+        lblProfileDesc.textContent = "High acceleration for a wide desktop.";
+      } else {
+        lblProfileDesc.textContent = "A slow finger stays precise. A quick swipe crosses the screen.";
+      }
+    }
+  }
 
   function applySettingsUI() {
     rngSensitivity.value = String(settings.sensitivity);
     lblSensitivity.textContent = `${settings.sensitivity.toFixed(2)}x`;
     rngScrollSpeed.value = String(settings.scrollSpeed);
     lblScrollSpeed.textContent = `${settings.scrollSpeed.toFixed(1)}x`;
-    chkNaturalScroll.checked = settings.naturalScroll;
-    chkHaptics.checked = settings.haptics;
-    chkDarkTheme.checked = settings.darkTheme;
+    if (chkNaturalScroll) chkNaturalScroll.checked = settings.naturalScroll;
+    if (chkScrollMomentum) chkScrollMomentum.checked = settings.scrollMomentum;
+    if (chkSmoothFilter) chkSmoothFilter.checked = settings.smoothFilter;
+    if (chkHaptics) chkHaptics.checked = settings.haptics;
+    if (chkDarkTheme) chkDarkTheme.checked = settings.darkTheme;
+    updateProfileUI();
     document.body.classList.toggle("light-theme", !settings.darkTheme);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute("content", settings.darkTheme ? "#090b10" : "#d7dde8");
   }
   applySettingsUI();
+
+  profileButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      settings.profile = btn.getAttribute("data-profile") || "smooth";
+      localStorage.setItem("aircontrol_profile", settings.profile);
+      updateProfileUI();
+      haptic(10);
+    });
+  });
+
+  if (chkSmoothFilter) {
+    chkSmoothFilter.addEventListener("change", () => {
+      settings.smoothFilter = chkSmoothFilter.checked;
+      localStorage.setItem("aircontrol_smooth_filter", String(settings.smoothFilter));
+    });
+  }
+
+  if (chkScrollMomentum) {
+    chkScrollMomentum.addEventListener("change", () => {
+      settings.scrollMomentum = chkScrollMomentum.checked;
+      localStorage.setItem("aircontrol_scroll_momentum", String(settings.scrollMomentum));
+    });
+  }
 
   rngSensitivity.addEventListener("input", () => {
     settings.sensitivity = parseFloat(rngSensitivity.value);
@@ -93,6 +145,8 @@
     settings.darkTheme = chkDarkTheme.checked;
     localStorage.setItem("aircontrol_dark_theme", String(settings.darkTheme));
     document.body.classList.toggle("light-theme", !settings.darkTheme);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute("content", settings.darkTheme ? "#090b10" : "#d7dde8");
   });
 
   function haptic(ms = 10) {
@@ -101,17 +155,47 @@
     }
   }
 
-  // --- Tabs ---
-  const tabBtns = document.querySelectorAll(".tab-btn");
-  const viewPanels = document.querySelectorAll(".view-panel");
-  tabBtns.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const targetId = btn.getAttribute("data-tab");
-      tabBtns.forEach((b) => b.classList.toggle("active", b === btn));
-      viewPanels.forEach((p) => p.classList.toggle("active", p.id === targetId));
-      haptic(8);
-    });
+  // --- Sheets (keys and settings sit over the pad) ---
+  const sheetKeys = document.getElementById("sheet-keys");
+  const sheetSettings = document.getElementById("sheet-settings");
+  const sheetBackdrop = document.getElementById("sheet-backdrop");
+  const btnOpenKeys = document.getElementById("btn-open-keys");
+  const btnOpenSettings = document.getElementById("btn-open-settings");
+  const btnCloseKeys = document.getElementById("btn-close-keys");
+  const btnCloseSettings = document.getElementById("btn-close-settings");
+  const touchpadHint = document.getElementById("touchpad-hint");
+
+  if (localStorage.getItem("aircontrol_hint_seen") === "1" && touchpadHint) {
+    touchpadHint.classList.add("is-gone");
+  }
+
+  function dismissHint() {
+    if (!touchpadHint || touchpadHint.classList.contains("is-gone")) return;
+    touchpadHint.classList.add("is-gone");
+    localStorage.setItem("aircontrol_hint_seen", "1");
+  }
+
+  function setSheet(name) {
+    const keysOpen = name === "keys";
+    const settingsOpen = name === "settings";
+    sheetKeys.hidden = !keysOpen;
+    sheetSettings.hidden = !settingsOpen;
+    sheetBackdrop.hidden = !keysOpen && !settingsOpen;
+    btnOpenKeys.setAttribute("aria-expanded", keysOpen ? "true" : "false");
+    btnOpenSettings.setAttribute("aria-expanded", settingsOpen ? "true" : "false");
+  }
+
+  btnOpenKeys.addEventListener("click", () => {
+    haptic(8);
+    setSheet(sheetKeys.hidden ? "keys" : null);
   });
+  btnOpenSettings.addEventListener("click", () => {
+    haptic(8);
+    setSheet(sheetSettings.hidden ? "settings" : null);
+  });
+  btnCloseKeys.addEventListener("click", () => setSheet(null));
+  btnCloseSettings.addEventListener("click", () => setSheet(null));
+  sheetBackdrop.addEventListener("click", () => setSheet(null));
 
   // --- Pairing / PIN / Reset Modal ---
   function openPairModal(message) {
@@ -129,7 +213,12 @@
     pinInput.blur();
   }
 
-  btnStatusConnect.addEventListener("click", () => openPairModal());
+  btnStatusConnect.addEventListener("click", () => {
+    if (!(ws && ws.readyState === WebSocket.OPEN)) {
+      forceReconnect();
+    }
+    openPairModal();
+  });
   btnReconnect.addEventListener("click", () => {
     haptic(10);
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -219,6 +308,7 @@
   function setStatus(state, text) {
     statusDot.className = `status-dot ${state}`;
     statusText.textContent = text;
+    btnStatusConnect.dataset.state = state;
   }
 
   function stopHeartbeat() {
@@ -275,7 +365,7 @@
         openPairModal("Enter the 4-digit PIN shown in your PC terminal to connect.");
         return;
       }
-      setStatus("disconnected", "Reconnecting…");
+      setStatus("connecting", "Reconnecting…");
       scheduleReconnect();
     };
 
@@ -304,70 +394,157 @@
     }
   });
 
-  // --- Low-Latency Unthrottled Touchpad Pipeline ---
-  const BASE_SCROLL_SENSITIVITY = 0.065;
-  const MIN_SEND_INTERVAL_MS = 4;
+  // --- Ultra-Low-Latency, High-Smoothness Touchpad Pipeline ---
+  const BASE_SCROLL_SENSITIVITY = 0.075;
   const TAP_MAX_MS = 210;
-  const TAP_MAX_DIST = 10;
-  const HOLD_DRAG_MS = 320;
-  const DOUBLE_TAP_DRAG_MS = 280;
-  const PINCH_THRESHOLD_PX = 28;
+  const TAP_MAX_DIST = 9;
+  const HOLD_DRAG_MS = 550;
+  const DOUBLE_TAP_DRAG_MS = 270;
+  const PINCH_THRESHOLD_PX = 26;
 
   let pendingDx = 0;
   let pendingDy = 0;
   let pendingScrollX = 0;
   let pendingScrollY = 0;
-  let lastSendTime = 0;
-  let flushTimer = null;
-  let smoothVelocity = 0;
+  let rafPending = false;
 
-  function flushNow() {
-    if (flushTimer) {
-      clearTimeout(flushTimer);
-      flushTimer = null;
-    }
-    lastSendTime = performance.now();
+  // Smoothing & Ballistics State
+  let smoothVel = 0;
+  let filteredDx = 0;
+  let filteredDy = 0;
+  let lastEventTime = 0;
 
-    if (pendingDx !== 0 || pendingDy !== 0) {
-      send({
-        t: "m",
-        dx: Math.round(pendingDx * 100) / 100,
-        dy: Math.round(pendingDy * 100) / 100,
-      });
-      pendingDx = 0;
-      pendingDy = 0;
+  // Kinetic Scrolling State
+  let kineticRaf = null;
+  let kineticVx = 0;
+  let kineticVy = 0;
+  let recentScrollVx = 0;
+  let recentScrollVy = 0;
+  let lastScrollSampleTime = 0;
+
+  function stopKinetic() {
+    if (kineticRaf) {
+      cancelAnimationFrame(kineticRaf);
+      kineticRaf = null;
     }
-    if (pendingScrollX !== 0 || pendingScrollY !== 0) {
-      send({
-        t: "s",
-        dx: Math.round(pendingScrollX * 100) / 100,
-        dy: Math.round(pendingScrollY * 100) / 100,
-      });
-      pendingScrollX = 0;
-      pendingScrollY = 0;
+    kineticVx = 0;
+    kineticVy = 0;
+    recentScrollVx = 0;
+    recentScrollVy = 0;
+  }
+
+  function startKineticScroll(vx, vy) {
+    if (!settings.scrollMomentum) return;
+    stopKinetic();
+    kineticVx = vx;
+    kineticVy = vy;
+
+    function step() {
+      kineticVx *= 0.90;
+      kineticVy *= 0.90;
+      if (Math.hypot(kineticVx, kineticVy) < 0.04) {
+        stopKinetic();
+        return;
+      }
+      sendScrollDelta(kineticVx, kineticVy);
+      kineticRaf = requestAnimationFrame(step);
+    }
+    kineticRaf = requestAnimationFrame(step);
+  }
+
+  function flushMoveNow() {
+    if (pendingDx === 0 && pendingDy === 0) return;
+    const sendX = Math.round(pendingDx * 100) / 100;
+    const sendY = Math.round(pendingDy * 100) / 100;
+    pendingDx = 0;
+    pendingDy = 0;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(`m ${sendX} ${sendY}`);
     }
   }
 
-  function scheduleFlush() {
-    const now = performance.now();
-    const elapsed = now - lastSendTime;
-    if (elapsed >= MIN_SEND_INTERVAL_MS) {
-      flushNow();
-    } else if (!flushTimer) {
-      flushTimer = setTimeout(flushNow, MIN_SEND_INTERVAL_MS - elapsed);
+  function flushScrollNow() {
+    if (pendingScrollX === 0 && pendingScrollY === 0) return;
+    const sendX = Math.round(pendingScrollX * 100) / 100;
+    const sendY = Math.round(pendingScrollY * 100) / 100;
+    pendingScrollX = 0;
+    pendingScrollY = 0;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(`s ${sendX} ${sendY}`);
     }
   }
 
-  function queueMove(dx, dy) {
+  function flushAllNow() {
+    flushMoveNow();
+    flushScrollNow();
+  }
+
+  function sendMoveDelta(dx, dy) {
     pendingDx += dx;
     pendingDy += dy;
-    scheduleFlush();
+
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+    // Zero-latency instant send when socket buffer has capacity
+    if (ws.bufferedAmount === 0) {
+      flushMoveNow();
+    } else if (!rafPending) {
+      // Coalesce backpressure if Wi-Fi temporarily lags
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        flushMoveNow();
+        flushScrollNow();
+      });
+    }
   }
 
-  function queueScroll(dx, dy) {
-    pendingScrollX += dx;
-    pendingScrollY += dy;
-    scheduleFlush();
+  function sendScrollDelta(sx, sy) {
+    pendingScrollX += sx;
+    pendingScrollY += sy;
+
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+    if (ws.bufferedAmount === 0) {
+      flushScrollNow();
+    } else if (!rafPending) {
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        flushMoveNow();
+        flushScrollNow();
+      });
+    }
+  }
+
+  function computeGain(v, profile) {
+    // v: smoothed velocity in px/ms
+    if (profile === "precise") {
+      if (v <= 0.15) return 1.0;
+      return 1.0 + Math.min(0.85, (v - 0.15) * 0.7);
+    }
+    if (profile === "fast") {
+      if (v <= 0.1) return 1.05;
+      const dv = v - 0.1;
+      return 1.05 + Math.min(3.45, dv * 1.4 + Math.pow(dv, 1.5) * 0.5);
+    }
+    // "smooth" (default: progressive power curve)
+    if (v <= 0.12) return 1.0;
+    const dv = v - 0.12;
+    return 1.0 + Math.min(2.6, dv * 1.15 + Math.pow(dv, 1.4) * 0.42);
+  }
+
+  function updateTouchIndicator(x, y, active) {
+    if (!touchIndicator) return;
+    if (active) {
+      const rect = touchpad.getBoundingClientRect();
+      const relX = x - rect.left;
+      const relY = y - rect.top;
+      touchIndicator.style.transform = `translate3d(${relX}px, ${relY}px, 0)`;
+      touchIndicator.classList.add("active");
+    } else {
+      touchIndicator.classList.remove("active");
+    }
   }
 
   // --- Multi-touch Gesture State Machine ---
@@ -380,7 +557,6 @@
   let startY = 0;
   let lastX = 0;
   let lastY = 0;
-  let lastMoveTime = 0;
   let maxDist1 = 0;
   let holdTimer = null;
   let lastSingleTapTime = 0;
@@ -439,7 +615,10 @@
 
   touchpad.addEventListener("touchstart", (e) => {
     e.preventDefault();
+    stopKinetic();
     const now = performance.now();
+    const eventTime = e.timeStamp || now;
+    dismissHint();
     touchpad.classList.add("active");
     maxFingersInGesture = Math.max(maxFingersInGesture, e.touches.length);
 
@@ -448,10 +627,15 @@
       primaryId = t.identifier;
       startX = lastX = t.clientX;
       startY = lastY = t.clientY;
-      gestureStartTime = lastMoveTime = now;
+      gestureStartTime = now;
+      lastEventTime = eventTime;
       maxDist1 = 0;
-      smoothVelocity = 0;
+      smoothVel = 0;
+      filteredDx = 0;
+      filteredDy = 0;
       mode = "one";
+
+      updateTouchIndicator(t.clientX, t.clientY, true);
 
       isDoubleTapCandidate = (now - lastSingleTapTime) < DOUBLE_TAP_DRAG_MS;
 
@@ -469,12 +653,16 @@
       mode = "two";
       twoFingerGestureLocked = null;
       pinchAccum = 0;
+      updateTouchIndicator(0, 0, false);
 
       const { midX, midY, spread } = getTwoFingerMetrics(e.touches);
       startMidX = lastMidX = midX;
       startMidY = lastMidY = midY;
       lastSpread = spread;
       maxDist2 = 0;
+      lastScrollSampleTime = eventTime;
+      recentScrollVx = 0;
+      recentScrollVy = 0;
       if (maxFingersInGesture === 2) {
         gestureStartTime = now;
       }
@@ -484,17 +672,22 @@
   touchpad.addEventListener("touchmove", (e) => {
     e.preventDefault();
     const now = performance.now();
+    const eventTime = e.timeStamp || now;
 
     if ((mode === "one" || mode === "drag") && e.touches.length === 1) {
       const t = e.touches[0];
       if (t.identifier !== primaryId) return;
 
-      const dt = Math.max(1, Math.min(50, now - lastMoveTime));
+      updateTouchIndicator(t.clientX, t.clientY, true);
+
+      let dt = lastEventTime ? eventTime - lastEventTime : 16.6;
+      if (dt <= 0 || dt > 60) dt = 16.6;
+      lastEventTime = eventTime;
+
       const rawDx = t.clientX - lastX;
       const rawDy = t.clientY - lastY;
       lastX = t.clientX;
       lastY = t.clientY;
-      lastMoveTime = now;
 
       const distFromStart = Math.hypot(t.clientX - startX, t.clientY - startY);
       if (distFromStart > maxDist1) maxDist1 = distFromStart;
@@ -508,13 +701,38 @@
         }
       }
 
-      const instVelocity = Math.hypot(rawDx, rawDy) / dt;
-      smoothVelocity = smoothVelocity * 0.65 + instVelocity * 0.35;
-      const accel = 1.0 + Math.min(smoothVelocity * 0.58, 1.85);
-      const mult = settings.sensitivity * accel;
+      // Micro-deadzone for subpixel capacitive noise when stationary
+      const dist = Math.hypot(rawDx, rawDy);
+      if (dist < 0.12 && smoothVel < 0.05) {
+        return;
+      }
 
-      queueMove(rawDx * mult, rawDy * mult);
+      // Adaptive speed calculation with jitter-resistant EMA
+      const instVel = dist / dt;
+      const alpha = Math.min(0.65, 0.20 + instVel * 0.25);
+      smoothVel = smoothVel * (1 - alpha) + instVel * alpha;
+
+      const gain = computeGain(smoothVel, settings.profile);
+      const mult = settings.sensitivity * gain;
+
+      let targetDx = rawDx * mult;
+      let targetDy = rawDy * mult;
+
+      // 1-Euro style adaptive smoothing
+      if (settings.smoothFilter) {
+        // High speed -> filterWeight 1.0 (zero latency bypass)
+        // Low speed -> filterWeight 0.52 (silky precision)
+        const filterWeight = Math.min(1.0, 0.52 + smoothVel * 1.6);
+        filteredDx = filteredDx * (1 - filterWeight) + targetDx * filterWeight;
+        filteredDy = filteredDy * (1 - filterWeight) + targetDy * filterWeight;
+        targetDx = filteredDx;
+        targetDy = filteredDy;
+      }
+
+      sendMoveDelta(targetDx, targetDy);
+
     } else if (mode === "two" && e.touches.length >= 2) {
+      updateTouchIndicator(0, 0, false);
       const { midX, midY, spread } = getTwoFingerMetrics(e.touches);
       const dMidX = midX - lastMidX;
       const dMidY = midY - lastMidY;
@@ -551,12 +769,19 @@
         const scrollMult = BASE_SCROLL_SENSITIVITY * settings.scrollSpeed;
         let sx = dMidX * scrollMult * -dir;
         let sy = dMidY * scrollMult * dir;
-        if (Math.abs(sy) > Math.abs(sx) * 1.5) {
+
+        // Directional lock to prevent diagonal wiggling while scrolling
+        if (Math.abs(sy) > Math.abs(sx) * 1.35) {
           sx = 0;
-        } else if (Math.abs(sx) > Math.abs(sy) * 1.5) {
+        } else if (Math.abs(sx) > Math.abs(sy) * 1.35) {
           sy = 0;
         }
-        queueScroll(sx, sy);
+
+        // Velocity tracking for kinetic release
+        recentScrollVx = recentScrollVx * 0.4 + sx * 0.6;
+        recentScrollVy = recentScrollVy * 0.4 + sy * 0.6;
+
+        sendScrollDelta(sx, sy);
       }
     }
   }, { passive: false });
@@ -564,7 +789,7 @@
   function handleTouchEnd(e) {
     e.preventDefault();
     clearHoldTimer();
-    flushNow();
+    flushAllNow();
     const now = performance.now();
 
     if (e.touches.length === 1 && mode === "two") {
@@ -572,12 +797,14 @@
       primaryId = rem.identifier;
       lastX = rem.clientX;
       lastY = rem.clientY;
-      lastMoveTime = now;
+      lastEventTime = e.timeStamp || now;
       setBadge("");
+      updateTouchIndicator(rem.clientX, rem.clientY, true);
       return;
     }
 
     if (e.touches.length === 0) {
+      updateTouchIndicator(0, 0, false);
       touchpad.classList.remove("active");
       const elapsed = now - gestureStartTime;
 
@@ -590,6 +817,10 @@
       } else if (maxFingersInGesture === 2 && elapsed < TAP_MAX_MS + 40 && maxDist2 < TAP_MAX_DIST + 6) {
         haptic(15);
         send({ t: "c", b: "right" });
+      } else if (mode === "two" && twoFingerGestureLocked === "scroll") {
+        if (Math.hypot(recentScrollVx, recentScrollVy) > 0.08) {
+          startKineticScroll(recentScrollVx * 1.4, recentScrollVy * 1.4);
+        }
       }
 
       setBadge("");
@@ -638,7 +869,7 @@
   btnMiddle.addEventListener("click", () => send({ t: "c", b: "middle" }));
   btnRight.addEventListener("click", () => send({ t: "c", b: "right" }));
 
-  // --- Sticky Modifiers, Special Keys, Media Keys, and Mobile Native Keyboard ---
+  // --- Sticky modifiers, special keys, and the phone keyboard ---
   const activeModifiers = new Set();
   const modBtns = document.querySelectorAll(".mod-btn");
 

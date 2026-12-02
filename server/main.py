@@ -1,4 +1,6 @@
 from contextlib import asynccontextmanager
+import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -202,14 +204,64 @@ async def websocket_endpoint(
 
     await websocket.accept()
     active_clients.add(websocket)
-    limiter = TokenBucketRateLimiter(rate_per_sec=320.0, burst=120.0)
+    limiter = TokenBucketRateLimiter(rate_per_sec=1200.0, burst=400.0)
     client_host = websocket.client.host if websocket.client else "unknown"
     print(f"[AirControl] Phone connected from {client_host}")
 
     try:
         while True:
-            raw_msg = await websocket.receive_json()
+            raw_text = await websocket.receive_text()
             if not limiter.allow():
+                continue
+
+            # Fast-path: relative mouse movement "m <dx> <dy>" (sub-microsecond parse, zero dict allocations)
+            if raw_text.startswith("m "):
+                try:
+                    parts = raw_text.split()
+                    if len(parts) >= 3:
+                        fdx = float(parts[1])
+                        fdy = float(parts[2])
+                        if math.isfinite(fdx) and math.isfinite(fdy):
+                            fdx = max(-800.0, min(800.0, fdx))
+                            fdy = max(-800.0, min(800.0, fdy))
+                            dx = fdx + _rem_x
+                            dy = fdy + _rem_y
+                            ix = int(round(dx))
+                            iy = int(round(dy))
+                            _rem_x = dx - ix
+                            _rem_y = dy - iy
+                            if ix != 0 or iy != 0:
+                                backend.move_relative(ix, iy)
+                except Exception:
+                    pass
+                continue
+
+            # Fast-path: scrolling "s <dx> <dy>"
+            if raw_text.startswith("s "):
+                try:
+                    parts = raw_text.split()
+                    if len(parts) >= 3:
+                        fsx = float(parts[1])
+                        fsy = float(parts[2])
+                        if math.isfinite(fsx) and math.isfinite(fsy):
+                            fsx = max(-100.0, min(100.0, fsx))
+                            fsy = max(-100.0, min(100.0, fsy))
+                            sx = fsx + _scroll_rem_x
+                            sy = fsy + _scroll_rem_y
+                            isx = int(round(sx))
+                            isy = int(round(sy))
+                            _scroll_rem_x = sx - isx
+                            _scroll_rem_y = sy - isy
+                            if isx != 0 or isy != 0:
+                                backend.scroll(isx, isy)
+                except Exception:
+                    pass
+                continue
+
+            # Standard JSON payload fallback
+            try:
+                raw_msg = json.loads(raw_text)
+            except Exception:
                 continue
 
             msg = validate_ws_message(raw_msg)
@@ -221,7 +273,8 @@ async def websocket_endpoint(
             if msg_type == "m":
                 dx = msg["dx"] + _rem_x
                 dy = msg["dy"] + _rem_y
-                ix, iy = int(dx), int(dy)
+                ix = int(round(dx))
+                iy = int(round(dy))
                 _rem_x = dx - ix
                 _rem_y = dy - iy
                 if ix != 0 or iy != 0:
@@ -239,7 +292,8 @@ async def websocket_endpoint(
             elif msg_type == "s":
                 sx = msg["dx"] + _scroll_rem_x
                 sy = msg["dy"] + _scroll_rem_y
-                isx, isy = int(sx), int(sy)
+                isx = int(round(sx))
+                isy = int(round(sy))
                 _scroll_rem_x = sx - isx
                 _scroll_rem_y = sy - isy
                 if isx != 0 or isy != 0:

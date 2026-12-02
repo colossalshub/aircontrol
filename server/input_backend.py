@@ -43,6 +43,7 @@ if sys.platform == "win32":
 
     INPUT_MOUSE = 0
     MOUSEEVENTF_MOVE = 0x0001
+    MOUSEEVENTF_MOVE_NOCOALESCE = 0x2000
     _send_input = ctypes.windll.user32.SendInput
     _send_input.argtypes = (wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int)
     _send_input.restype = wintypes.UINT
@@ -151,7 +152,7 @@ class PynputBackend(InputBackend):
                         dx=int(dx),
                         dy=int(dy),
                         mouseData=0,
-                        dwFlags=MOUSEEVENTF_MOVE,
+                        dwFlags=MOUSEEVENTF_MOVE | MOUSEEVENTF_MOVE_NOCOALESCE,
                         time=0,
                         dwExtraInfo=0,
                     )

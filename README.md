@@ -1,6 +1,13 @@
 # AirControl
 
-Low-latency Wi-Fi touchpad, keyboard, and media remote for Windows. Your phone runs a zero-dependency web app over WebSockets. Your PC injects native Win32 relative mouse deltas and keystrokes in sub-millisecond time.
+<p align="center">
+  <img src="docs/readme-dark.png" width="250" alt="AirControl main screen in the dark theme">
+  <img src="docs/readme-light.png" width="250" alt="AirControl main screen in the light theme">
+</p>
+
+<p align="center">Dark &nbsp;&middot;&nbsp; Light</p>
+
+Low-latency Wi-Fi touchpad and keyboard for Windows. Your phone runs a zero-dependency web app over WebSockets. Your PC injects native Win32 relative mouse deltas and keystrokes in sub-millisecond time.
 
 ```text
 +-----------------------------------+         WebSocket (LAN IPv4 : 8765)         +-----------------------------------+
@@ -33,7 +40,7 @@ Installing AirControl to your home screen removes browser toolbars and gives you
 - **iOS (Safari):** Tap **Share**, then tap **Add to Home Screen**. Open the home-screen app and enter the 4-digit terminal PIN once to link its isolated storage.
 - **Android (Chrome):** Tap the three-dot menu, then tap **Add to Home screen** or **Install app**.
 
-If you clear browser storage or reset the server state, tap **Connect** in the top bar and enter the current 4-digit PIN from the PC terminal.
+If you clear browser storage or reset the server state, tap **AirControl** in the top bar and enter the current 4-digit PIN from the PC terminal.
 
 ## Allow port 8765 in Windows Defender Firewall
 
@@ -96,12 +103,15 @@ aircontrol/
 │   ├── auth.py           # SessionAuth (.aircontrol_state.json), PIN lockout, schema validator, rate limiter
 │   └── qr.py             # Outbound LAN IP detector and terminal ASCII QR generator
 ├── client/
-│   ├── index.html        # Touchpad, Keyboard, Media, Settings, and PIN pairing modal
-│   ├── style.css         # OLED dark and light themes with touch-action and safe-area guards
+│   ├── index.html        # Touchpad, Keys and Settings sheets, and PIN pairing
+│   ├── style.css         # Dark and light themes with touch-action and safe-area guards
 │   ├── app.js            # Multi-touch state machine, sentinel keyboard relay, WebSocket client
 │   ├── manifest.json     # Standalone PWA manifest
 │   └── icons/
 │       └── icon.svg      # Vector app icon
+├── docs/
+│   ├── readme-dark.png   # Main screen, dark theme
+│   └── readme-light.png  # Main screen, light theme
 ├── requirements.txt      # fastapi, uvicorn[standard], pynput, qrcode
 ├── run.bat               # Windows launcher
 └── README.md
