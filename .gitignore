@@ -7,5 +7,6 @@ env/
 .aircontrol_state.json
 build/
 dist/
+release/
 .DS_Store
 Thumbs.db

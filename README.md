@@ -45,7 +45,7 @@ The PC window is the pairing surface: QR code, address, a 4-digit PIN that chang
 
 `python server/main.py` starts the same phone server and prints the QR code in the terminal, without the window.
 
-Each [GitHub Release](https://github.com/colossalshub/aircontrol/releases) also includes `AirControl.exe`. Double-click that file. It does not need Python installed. If Windows says the publisher is unknown, choose **More info**, then **Run anyway**.
+Each [GitHub Release](https://github.com/colossalshub/aircontrol/releases) also includes `AirControl.exe`. Double-click that file. It does not need Python installed. The first launch copies the program to `%LOCALAPPDATA%\AirControl\app` and starts that copy, so Python is not unpacked into Temp and a `PYTHONHOME` left by another install is ignored. Later launches start the copy already there. If Windows says the publisher is unknown, choose **More info**, then **Run anyway**.
 
 A new server instance stops any older AirControl process holding port `8765`. Set `AIRCONTROL_PORT` before `server/main.py` to choose another port. The window needs Edge or Chrome.
 

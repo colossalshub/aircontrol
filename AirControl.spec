@@ -1,5 +1,12 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Build AirControl.exe with: python -m PyInstaller --noconfirm AirControl.spec"""
+"""One-folder bundle. The file other laptops run is built with:
+
+    powershell -ExecutionPolicy Bypass -File packaging/build.ps1
+
+That produces release/AirControl.exe. A one-file PyInstaller exe unpacks
+Python into Temp and dies with "Failed to import encodings module" when
+antivirus removes those files or PYTHONHOME points somewhere else.
+"""
 
 from PyInstaller.utils.hooks import collect_submodules
 
@@ -47,16 +54,13 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
-    a.binaries,
-    a.datas,
     [],
+    exclude_binaries=True,
     name="AirControl",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
     upx=False,
-    upx_exclude=[],
-    runtime_tmpdir=None,
     console=False,
     icon="client/icons/icon.ico",
     disable_windowed_traceback=False,
@@ -64,4 +68,13 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+)
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.datas,
+    strip=False,
+    upx=False,
+    upx_exclude=[],
+    name="AirControl",
 )

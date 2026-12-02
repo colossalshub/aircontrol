@@ -25,7 +25,12 @@ def state_file() -> Path:
         return target
 
     # A build launched from this repo can keep the phones already paired.
-    sibling = Path(sys.executable).resolve().parent.parent / ".aircontrol_state.json"
-    if sibling.is_file():
-        shutil.copyfile(sibling, target)
+    # onefile used to live at dist/AirControl.exe; the folder build is
+    # dist/AirControl/AirControl.exe, one directory deeper.
+    exe_dir = Path(sys.executable).resolve().parent
+    for base in (exe_dir, exe_dir.parent, exe_dir.parent.parent, exe_dir.parent.parent.parent):
+        sibling = base / ".aircontrol_state.json"
+        if sibling.is_file():
+            shutil.copyfile(sibling, target)
+            break
     return target
