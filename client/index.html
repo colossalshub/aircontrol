@@ -8,15 +8,16 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AirControl" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" href="/static/icons/icon.svg" />
+  <link rel="icon" href="/static/icons/icon-app.png" type="image/png" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-app.png" />
   <title>AirControl</title>
-  <link rel="stylesheet" href="/static/style.css?v=6" />
+  <link rel="stylesheet" href="/static/style.css?v=7" />
 </head>
 <body>
   <div id="app">
     <header class="topbar">
       <button id="btn-status-connect" class="brand brand-btn" type="button" data-state="connecting">
+        <img class="brand-mark" src="/static/icons/icon.png" alt="" />
         <span id="status-dot" class="status-dot connecting"></span>
         <span class="brand-copy">
           <span class="brand-name">AirControl</span>
@@ -240,7 +241,7 @@
         </label>
 
         <h3 class="group-title">Connection</h3>
-        <p class="setting-sub setting-lead">If this phone stops linking after a server restart, enter the 4-digit PIN from the PC terminal.</p>
+        <p class="setting-sub setting-lead">If this phone stops linking after a restart, enter the 4-digit PIN from the AirControl window.</p>
         <div class="pair-actions">
           <button id="btn-open-pair-modal" class="key-btn" type="button">Enter PIN</button>
           <button id="btn-reconnect" class="key-btn" type="button">Reconnect</button>
@@ -252,7 +253,7 @@
     <div id="pair-modal" class="modal-backdrop hidden">
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pair-title">
         <h2 id="pair-title" class="modal-title">Connect to PC</h2>
-        <p id="pair-modal-desc" class="modal-sub">Enter the 4-digit PIN from the PC terminal. This phone is remembered after that.</p>
+        <p id="pair-modal-desc" class="modal-sub">Enter the 4-digit PIN from the AirControl window. This phone is remembered after that.</p>
 
         <form id="pair-form" class="pair-form">
           <input

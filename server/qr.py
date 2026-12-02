@@ -1,6 +1,7 @@
 import io
 import socket
 import qrcode
+import qrcode.image.svg
 
 
 def get_lan_ip() -> str:
@@ -17,6 +18,30 @@ def get_lan_ip() -> str:
     finally:
         sock.close()
     return ip
+
+
+def pairing_qr_svg(url: str) -> str:
+    """Build a quiet-zone QR as SVG. The host window colors the modules."""
+    qr = qrcode.QRCode(
+        version=None,
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=8,
+        border=2,
+    )
+    qr.add_data(url)
+    qr.make(fit=True)
+    image = qr.make_image(image_factory=qrcode.image.svg.SvgPathFillImage)
+    buf = io.BytesIO()
+    image.save(buf)
+    text = buf.getvalue().decode("utf-8")
+    start = text.find("<svg")
+    if start < 0:
+        raise RuntimeError("QR SVG was empty")
+    svg = text[start:]
+    svg = svg.replace('<rect fill="white" x="0" y="0" width="100%" height="100%"/>', "")
+    if "<script" in svg.lower():
+        raise RuntimeError("QR SVG was not plain")
+    return svg
 
 
 def print_pairing_banner(url: str, pin: str | None = None, panic_hotkey: str = "Ctrl+Alt+Shift+Q") -> None:

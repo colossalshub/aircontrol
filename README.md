@@ -25,11 +25,12 @@ Low-latency Wi-Fi touchpad and keyboard for Windows. Your phone runs a zero-depe
 	```powershell
 	python -m pip install -r requirements.txt
 	```
-2. Start the server by double-clicking `run.bat` or running:
-	```powershell
-	python server/main.py
-	```
-3. Scan the terminal QR code with your phone camera, then enter the 4-digit PIN printed in the terminal once to trust your phone.
+2. Start AirControl by double-clicking `run.bat`. A window opens with the QR code, the 4-digit PIN, and any phone that is connected.
+3. Scan the QR code with your phone camera, then enter the PIN once to trust your phone.
+
+`python server/main.py` still starts the same server and prints the QR code in the terminal.
+
+The Windows program is also attached to each [GitHub Release](https://github.com/colossalshub/aircontrol/releases) as `AirControl.exe`. Double-click that file. It does not need Python installed. Windows may say the publisher is unknown; choose **More info**, then **Run anyway**.
 
 Starting a new server instance automatically stops any older AirControl process holding port `8765`. To set a custom port, set `AIRCONTROL_PORT` before running `server/main.py`.
 
@@ -37,10 +38,10 @@ Starting a new server instance automatically stops any older AirControl process 
 
 Installing AirControl to your home screen removes browser toolbars and gives you a dedicated app icon.
 
-- **iOS (Safari):** Tap **Share**, then tap **Add to Home Screen**. Open the home-screen app and enter the 4-digit terminal PIN once to link its isolated storage.
+- **iOS (Safari):** Tap **Share**, then tap **Add to Home Screen**. Open the home-screen app and enter the 4-digit PIN from the AirControl window once to link its isolated storage.
 - **Android (Chrome):** Tap the three-dot menu, then tap **Add to Home screen** or **Install app**.
 
-If you clear browser storage or reset the server state, tap **AirControl** in the top bar and enter the current 4-digit PIN from the PC terminal.
+If you clear browser storage or reset the server state, tap **AirControl** in the top bar and enter the current 4-digit PIN from the AirControl window.
 
 ## Allow port 8765 in Windows Defender Firewall
 
@@ -89,7 +90,7 @@ All messages are JSON objects validated at the boundary by `validate_ws_message(
 ## Security model
 
 - **LAN-only binding.** `server/qr.py` resolves the outbound LAN interface IP via a UDP socket probe, and `server/main.py` binds Uvicorn strictly to that address (`192.168.x.x`), never `0.0.0.0`. Do not port-forward port `8765` on your router.
-- **Persistent token and 4-digit PIN pairing.** `.aircontrol_state.json` stores the server token and trusted `device_token` values across restarts. First-time devices must verify the 4-digit terminal PIN at `POST /api/pair`. Five failed PIN guesses from an IP trigger a 30-second `HTTP 429` lockout.
+- **Persistent token and 4-digit PIN pairing.** `.aircontrol_state.json` stores the server token and trusted `device_token` values across restarts. First-time devices must verify the 4-digit PIN from the AirControl window at `POST /api/pair`. Five failed PIN guesses from an IP trigger a 30-second `HTTP 429` lockout.
 - **Per-socket rate limiting.** `TokenBucketRateLimiter` in `server/auth.py` caps each WebSocket connection at 320 messages/second sustained (120 burst) and drops excess frames.
 - **Disconnect safety.** If a phone disconnects mid-drag, the `finally` block in `websocket_endpoint` calls `backend.release_all()` so mouse buttons never stay stuck down.
 
@@ -108,11 +109,14 @@ aircontrol/
 │   ├── app.js            # Multi-touch state machine, sentinel keyboard relay, WebSocket client
 │   ├── manifest.json     # Standalone PWA manifest
 │   └── icons/
-│       └── icon.svg      # Vector app icon
+│       ├── icon.png      # Mouse mark for the home screen, window, and tab
+│       └── icon.svg      # Earlier room mark
 ├── docs/
 │   ├── readme-dark.png   # Main screen, dark theme
 │   └── readme-light.png  # Main screen, light theme
 ├── requirements.txt      # fastapi, uvicorn[standard], pynput, qrcode
-├── run.bat               # Windows launcher
+├── run.bat               # Opens the AirControl window
+├── desktop.py            # Window launcher
+├── host/                 # QR, PIN, and connected-phone window
 └── README.md
 ```

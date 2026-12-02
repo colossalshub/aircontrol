@@ -242,14 +242,14 @@
     token = "";
     deviceToken = "";
     if (ws) ws.close();
-    openPairModal("Saved pairing cleared. Enter the 4-digit PIN from your PC terminal.");
+    openPairModal("Saved pairing cleared. Enter the 4-digit PIN from the AirControl window.");
   });
 
   pairForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const pin = pinInput.value.trim();
     if (pin.length !== 4) {
-      pairError.textContent = "Please enter the 4-digit PIN shown in your PC terminal.";
+      pairError.textContent = "Please enter the 4-digit PIN shown in the AirControl window.";
       pairError.classList.remove("hidden");
       return;
     }
@@ -362,7 +362,7 @@
       ws = null;
       if (ev.code === 4401 || ev.code === 4403) {
         setStatus("disconnected", "Tap to enter PIN");
-        openPairModal("Enter the 4-digit PIN shown in your PC terminal to connect.");
+        openPairModal("Enter the 4-digit PIN shown in the AirControl window to connect.");
         return;
       }
       setStatus("connecting", "Reconnecting…");

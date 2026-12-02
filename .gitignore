@@ -5,5 +5,7 @@ __pycache__/
 venv/
 env/
 .aircontrol_state.json
+build/
+dist/
 .DS_Store
 Thumbs.db

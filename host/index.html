@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AirControl</title>
+  <link rel="icon" href="/icon-app.png" type="image/png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img class="brand-mark" src="/icon.png" alt="" />
+      <span id="lamp" class="lamp is-wait" aria-hidden="true"></span>
+      <div>
+        <h1>AirControl</h1>
+        <p id="state-word" class="state is-wait" aria-live="polite">Starting</p>
+      </div>
+    </div>
+    <button id="stop" class="pill" type="button">Stop</button>
+  </header>
+
+  <main>
+    <section class="qr-pad" aria-label="Pairing code">
+      <div id="qr" class="qr-frame"></div>
+      <p id="pad-message" class="pad-message" hidden></p>
+      <p id="address" class="address"></p>
+      <button id="copy" class="pill pill-ink" type="button">Copy address</button>
+    </section>
+
+    <section class="sheet">
+      <p id="pin" class="pin" aria-label="Pairing PIN">····</p>
+      <p class="pin-help">Enter this on a new phone. It changes each time AirControl starts.</p>
+
+      <div class="phones-block">
+        <h2>Phones</h2>
+        <p id="empty" class="empty">No phone connected. Scan the code on the same Wi-Fi.</p>
+        <ul id="phones" aria-live="polite"></ul>
+        <p id="paired" class="paired"></p>
+      </div>
+
+      <div id="forget-row" class="forget" hidden>
+        <button id="forget" class="pill" type="button">Forget paired phones</button>
+        <div id="forget-confirm" class="forget-confirm" hidden>
+          <p>Paired phones will need this PIN the next time they connect.</p>
+          <div class="forget-actions">
+            <button id="forget-yes" class="pill pill-fill" type="button">Forget</button>
+            <button id="forget-no" class="pill" type="button">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Ctrl+Alt+Shift+Q releases the mouse and stops AirControl.</p>
+  </footer>
+  <script src="/app.js"></script>
+</body>
+</html>

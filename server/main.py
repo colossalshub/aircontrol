@@ -7,6 +7,7 @@ import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 
 from fastapi import FastAPI, Query, Request, WebSocket, WebSocketDisconnect
@@ -15,13 +16,31 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 import uvicorn
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
+_BOOT_ROOT = Path(__file__).resolve().parent.parent
+if getattr(sys, "frozen", False):
+    _BOOT_ROOT = Path(getattr(sys, "_MEIPASS"))
+if str(_BOOT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_BOOT_ROOT))
+
+from server.paths import resource_root
+
+ROOT_DIR = resource_root()
 
 from server.auth import SessionAuth, TokenBucketRateLimiter, validate_ws_message
 from server.input_backend import create_backend
+from server.presence import phone_label, presence
 from server.qr import get_lan_ip, print_pairing_banner
+
+_JSON_ACTIVITY = {
+    "m": "Moving",
+    "s": "Scrolling",
+    "z": "Zooming",
+    "c": "Clicking",
+    "md": "Clicking",
+    "mu": "Clicking",
+    "k": "Typing",
+    "key": "Typing",
+}
 
 CLIENT_DIR = ROOT_DIR / "client"
 
@@ -179,7 +198,7 @@ async def pair_device(req: PairRequest, request: Request):
 
     return JSONResponse(
         status_code=401,
-        content={"ok": False, "error": "Invalid 4-digit PIN. Check your PC terminal."},
+        content={"ok": False, "error": "Invalid 4-digit PIN. Check the AirControl window."},
     )
 
 
@@ -206,16 +225,23 @@ async def websocket_endpoint(
     active_clients.add(websocket)
     limiter = TokenBucketRateLimiter(rate_per_sec=1200.0, burst=400.0)
     client_host = websocket.client.host if websocket.client else "unknown"
+    try:
+        user_agent = websocket.headers.get("user-agent", "") or ""
+    except Exception:
+        user_agent = ""
+    link_id = presence.open(client_host, phone_label(user_agent))
     print(f"[AirControl] Phone connected from {client_host}")
 
     try:
         while True:
             raw_text = await websocket.receive_text()
             if not limiter.allow():
+                presence.note(link_id)
                 continue
 
             # Fast-path: relative mouse movement "m <dx> <dy>" (sub-microsecond parse, zero dict allocations)
             if raw_text.startswith("m "):
+                presence.note(link_id, "Moving")
                 try:
                     parts = raw_text.split()
                     if len(parts) >= 3:
@@ -238,6 +264,7 @@ async def websocket_endpoint(
 
             # Fast-path: scrolling "s <dx> <dy>"
             if raw_text.startswith("s "):
+                presence.note(link_id, "Scrolling")
                 try:
                     parts = raw_text.split()
                     if len(parts) >= 3:
@@ -262,13 +289,16 @@ async def websocket_endpoint(
             try:
                 raw_msg = json.loads(raw_text)
             except Exception:
+                presence.note(link_id)
                 continue
 
             msg = validate_ws_message(raw_msg)
             if msg is None:
+                presence.note(link_id)
                 continue
 
             msg_type = msg["t"]
+            presence.note(link_id, _JSON_ACTIVITY.get(msg_type))
 
             if msg_type == "m":
                 dx = msg["dx"] + _rem_x
@@ -317,12 +347,49 @@ async def websocket_endpoint(
     except Exception as exc:
         print(f"[AirControl] Connection closed ({client_host}): {exc}")
     finally:
+        presence.close(link_id)
         active_clients.discard(websocket)
         if hasattr(backend, "release_all"):
             backend.release_all()
 
 
 app.mount("/static", StaticFiles(directory=str(CLIENT_DIR)), name="static")
+
+
+def _ensure_stdio() -> None:
+    """pythonw has no console, and Uvicorn's formatter calls sys.stdout.isatty()."""
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+
+def start_background(host: str, port: int, asgi_app=None, reclaim: bool = True):
+    """Run a server on a daemon thread. The window uses this so it can stay open."""
+    _ensure_stdio()
+    if reclaim:
+        _reclaim_port_if_in_use(host, port)
+    config = uvicorn.Config(
+        app if asgi_app is None else asgi_app,
+        host=host,
+        port=port,
+        log_level="warning",
+        access_log=False,
+        ws_per_message_deflate=False,
+    )
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, name=f"aircontrol-{port}", daemon=True)
+    thread.start()
+    return server, thread
+
+
+def wait_started(server: uvicorn.Server, timeout: float = 8) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if server.started:
+            return True
+        time.sleep(0.05)
+    return False
 
 
 def main() -> None:

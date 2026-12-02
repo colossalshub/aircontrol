@@ -5,6 +5,8 @@ import secrets
 import time
 from typing import Any
 
+from server.paths import state_file
+
 
 ALLOWED_BUTTONS = {"left", "right", "middle"}
 ALLOWED_MODIFIERS = {"ctrl", "alt", "shift", "win"}
@@ -157,10 +159,8 @@ def validate_ws_message(raw: Any) -> dict[str, Any] | None:
 
 
 class SessionAuth:
-    def __init__(self, state_file: Path | None = None) -> None:
-        self._state_file = state_file or (
-            Path(__file__).resolve().parent.parent / ".aircontrol_state.json"
-        )
+    def __init__(self, state_path: Path | None = None) -> None:
+        self._state_file = state_path or state_file()
         self.token: str = ""
         self.pin: str = ""
         self.trusted_devices: set[str] = set()
@@ -239,3 +239,9 @@ class SessionAuth:
         self.trusted_devices.add(dev_token)
         self._save()
         return dev_token
+
+    def forget_devices(self) -> int:
+        count = len(self.trusted_devices)
+        self.trusted_devices.clear()
+        self._save()
+        return count
