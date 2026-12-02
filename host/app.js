@@ -11,10 +11,20 @@ const paired = document.getElementById("paired");
 const forgetRow = document.getElementById("forget-row");
 const forgetButton = document.getElementById("forget");
 const forgetConfirm = document.getElementById("forget-confirm");
-const stopButton = document.getElementById("stop");
+const powerButton = document.getElementById("power");
+const powerWord = document.getElementById("power-word");
+
+let powerBusy = false;
 
 let qrDrawn = false;
 let copyTimer = 0;
+
+function setPower(on) {
+  powerButton.classList.toggle("is-on", on);
+  powerButton.setAttribute("aria-pressed", on ? "true" : "false");
+  powerButton.setAttribute("aria-label", on ? "Turn AirControl off" : "Turn AirControl on");
+  powerWord.textContent = on ? "On" : "Off";
+}
 
 function setLamp(kind, word) {
   lamp.className = `lamp is-${kind}`;
@@ -62,8 +72,9 @@ function renderPhones(list) {
 function render(data) {
   const reachable = Boolean(data.reachable);
   const running = Boolean(data.ok);
+  if (!powerBusy) setPower(running);
   if (!running) {
-    setLamp("off", data.state_label || "Not running");
+    setLamp("off", data.state_label || "Off");
   } else if (!reachable) {
     setLamp("off", "No Wi-Fi");
   } else {
@@ -150,14 +161,29 @@ document.getElementById("forget-yes").addEventListener("click", async () => {
   tick();
 });
 
-stopButton.addEventListener("click", async () => {
-  stopButton.disabled = true;
+powerButton.addEventListener("click", async () => {
+  if (powerBusy) return;
+  const turningOn = !powerButton.classList.contains("is-on");
+  powerBusy = true;
+  powerButton.disabled = true;
+  setPower(turningOn);
   try {
-    await fetch("/api/stop", { method: "POST" });
+    const res = await fetch("/api/power", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ on: turningOn }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setPower(Boolean(data.on));
+    }
   } catch (_) {
-    /* The process exits with the window. */
+    setPower(!turningOn);
+  } finally {
+    powerBusy = false;
+    powerButton.disabled = false;
+    tick();
   }
-  setLamp("off", "Stopped");
 });
 
 tick();

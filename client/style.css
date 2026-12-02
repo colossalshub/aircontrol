@@ -760,14 +760,12 @@ body.light-theme .mouse-glyph .hot {
 }
 
 .modal-sub,
-.modal-divider,
 .pair-error {
   font-size: 14px;
   line-height: 1.4;
 }
 
-.modal-sub,
-.modal-divider {
+.modal-sub {
   color: var(--text-dim);
 }
 
@@ -799,10 +797,6 @@ body.light-theme .mouse-glyph .hot {
 
 .pair-error.hidden {
   display: none;
-}
-
-.modal-divider {
-  text-align: center;
 }
 
 .modal-actions {

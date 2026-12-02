@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from threading import Event
-
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse
 
 from server.paths import resource_root
 
@@ -25,12 +23,12 @@ class HostConsole:
         self,
         snapshot: Callable[[], dict],
         forget: Callable[[], int],
-        stop_event: Event,
+        set_power: Callable[[bool], bool],
     ) -> None:
         self.last_poll = 0.0
         self._snapshot = snapshot
         self._forget = forget
-        self._stop_event = stop_event
+        self._set_power = set_power
         self.app = FastAPI(title="AirControl Window", docs_url=None, redoc_url=None)
         self._routes()
 
@@ -82,11 +80,16 @@ class HostConsole:
             self.last_poll = time.monotonic()
             return {"ok": True, "cleared": self._forget()}
 
-        @self.app.post("/api/stop")
-        def stop(request: Request) -> Response:
+        @self.app.post("/api/power")
+        async def power(request: Request) -> dict:
             self._guard(request)
-            self._stop_event.set()
-            return Response(status_code=204)
+            self.last_poll = time.monotonic()
+            try:
+                body = await request.json()
+            except Exception:
+                body = {}
+            on = bool(body.get("on")) if isinstance(body, dict) else False
+            return {"ok": True, "on": bool(self._set_power(on))}
 
     @staticmethod
     def _guard(request: Request) -> None:

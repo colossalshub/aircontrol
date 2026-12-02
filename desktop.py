@@ -21,6 +21,73 @@ from server.presence import presence
 from server.qr import get_lan_ip, pairing_qr_svg
 
 
+class LanSwitch:
+    """Turns the phone server off and back on without closing the window."""
+
+    def __init__(self, host: str, port: int) -> None:
+        self.host = host
+        self.port = port
+        self._lock = threading.Lock()
+        self._server = None
+        self._thread: threading.Thread | None = None
+
+    def running(self) -> bool:
+        server = self._server
+        return server is not None and bool(server.started) and not server.should_exit
+
+    def set(self, on: bool) -> bool:
+        with self._lock:
+            if on:
+                self._start()
+            else:
+                self._stop()
+            return self.running()
+
+    def _start(self) -> None:
+        if self.running():
+            return
+        if not _port_free(self.host, self.port, timeout=5):
+            return
+        server, thread = start_background(self.host, self.port, reclaim=False)
+        if not wait_started(server, timeout=8):
+            _halt(server, thread)
+            return
+        self._server = server
+        self._thread = thread
+
+    def _stop(self) -> None:
+        server = self._server
+        thread = self._thread
+        if server is None:
+            return
+        if hasattr(backend, "release_all"):
+            backend.release_all()
+        _halt(server, thread)
+        if thread is not None and thread.is_alive():
+            return
+        self._server = None
+        self._thread = None
+
+
+def _halt(server, thread: threading.Thread | None) -> None:
+    server.should_exit = True
+    server.force_exit = True
+    if thread is not None:
+        thread.join(timeout=6)
+
+
+def _port_free(host: str, port: int, timeout: float) -> bool:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            try:
+                sock.bind((host, port))
+                return True
+            except OSError:
+                time.sleep(0.05)
+    return False
+
+
 def _log_path() -> Path:
     base = os.environ.get("LOCALAPPDATA") or str(ROOT_DIR)
     folder = Path(base) / "AirControl"
@@ -96,8 +163,8 @@ def _run() -> None:
     pairing_url = f"http://{lan_ip}:{port}/?token={auth.token}"
     qr_svg = pairing_qr_svg(pairing_url) if reachable else ""
 
-    lan_server, _lan_thread = start_background(lan_ip, port)
-    if not wait_started(lan_server, timeout=8):
+    switch = LanSwitch(lan_ip, port)
+    if not switch.set(True):
         tell(
             f"AirControl could not listen on {lan_ip}:{port}.\n\n"
             "Close the other AirControl window and start it again."
@@ -107,16 +174,16 @@ def _run() -> None:
     stop_event = threading.Event()
 
     def snapshot() -> dict:
-        running = bool(lan_server.started and not lan_server.should_exit)
+        running = switch.running()
         notice = ""
         if not reachable:
             notice = "This PC has no Wi-Fi address. Connect to a network and start AirControl again."
         elif not running:
-            notice = f"AirControl is not listening on port {port}."
+            notice = "AirControl is off. Turn it on to let a phone connect."
         return {
             "ok": running,
             "reachable": reachable and running,
-            "state_label": "Listening" if running else "Not running",
+            "state_label": "Listening" if running else "Off",
             "address": display_url,
             "pin": auth.pin,
             "qr_svg": qr_svg,
@@ -125,7 +192,7 @@ def _run() -> None:
             "notice": notice,
         }
 
-    console = HostConsole(snapshot, auth.forget_devices, stop_event)
+    console = HostConsole(snapshot, auth.forget_devices, switch.set)
     console_port = reserve_port()
     host_server, _host_thread = start_background(
         "127.0.0.1",
@@ -134,13 +201,13 @@ def _run() -> None:
         reclaim=False,
     )
     if not wait_started(host_server, timeout=8):
-        lan_server.should_exit = True
+        switch.set(False)
         tell("AirControl could not open its window service.")
         return
 
     browser = find_browser()
     if browser is None:
-        lan_server.should_exit = True
+        switch.set(False)
         host_server.should_exit = True
         tell("AirControl needs Microsoft Edge or Google Chrome to open its window.")
         return
@@ -155,7 +222,7 @@ def _run() -> None:
     try:
         open_window(browser, window_url)
     except OSError as exc:
-        lan_server.should_exit = True
+        switch.set(False)
         host_server.should_exit = True
         tell(f"AirControl could not open the window.\n\n{exc}")
         return
@@ -170,9 +237,7 @@ def _run() -> None:
             break
         stop_event.wait(0.25)
 
-    if hasattr(backend, "release_all"):
-        backend.release_all()
-    lan_server.should_exit = True
+    switch.set(False)
     host_server.should_exit = True
     time.sleep(0.3)
     os._exit(0)

@@ -36,8 +36,6 @@
   const pairForm = document.getElementById("pair-form");
   const pinInput = document.getElementById("pin-input");
   const pairError = document.getElementById("pair-error");
-  const qrUrlInput = document.getElementById("qr-url-input");
-  const btnApplyUrl = document.getElementById("btn-apply-url");
   const btnRetryNow = document.getElementById("btn-retry-now");
   const btnCloseModal = document.getElementById("btn-close-modal");
 
@@ -198,41 +196,53 @@
   sheetBackdrop.addEventListener("click", () => setSheet(null));
 
   // --- Pairing / PIN / Reset Modal ---
-  function openPairModal(message) {
-    pairError.classList.add("hidden");
+  let pairDismissed = false;
+
+  function hidePairModal() {
+    pairModal.classList.add("hidden");
+    pinInput.blur();
+  }
+
+  function openPairModal(message, options = {}) {
+    if (pairDismissed && !options.force) return;
+    pairDismissed = false;
+    const alreadyOpen = !pairModal.classList.contains("hidden");
     if (message) {
       pairError.textContent = message;
       pairError.classList.remove("hidden");
+    } else if (!alreadyOpen) {
+      pairError.classList.add("hidden");
     }
     pairModal.classList.remove("hidden");
-    setTimeout(() => pinInput.focus(), 50);
+    if (!alreadyOpen) {
+      setTimeout(() => pinInput.focus(), 50);
+    }
   }
 
   function closePairModal() {
-    pairModal.classList.add("hidden");
-    pinInput.blur();
+    pairDismissed = true;
+    hidePairModal();
   }
 
   btnStatusConnect.addEventListener("click", () => {
     if (!(ws && ws.readyState === WebSocket.OPEN)) {
       forceReconnect();
     }
-    openPairModal();
+    openPairModal(null, { force: true });
   });
   btnReconnect.addEventListener("click", () => {
     haptic(10);
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      openPairModal();
-    } else {
+    if (!(ws && ws.readyState === WebSocket.OPEN)) {
       forceReconnect();
-      openPairModal();
     }
+    openPairModal(null, { force: true });
   });
-  btnOpenPairModal.addEventListener("click", () => openPairModal());
+  btnOpenPairModal.addEventListener("click", () => openPairModal(null, { force: true }));
   btnCloseModal.addEventListener("click", closePairModal);
 
   btnRetryNow.addEventListener("click", () => {
-    closePairModal();
+    pairDismissed = false;
+    hidePairModal();
     forceReconnect();
   });
 
@@ -270,32 +280,14 @@
       localStorage.setItem("aircontrol_token", token);
       localStorage.setItem("aircontrol_device_token", deviceToken);
       pinInput.value = "";
-      closePairModal();
+      pairError.classList.add("hidden");
+      pairDismissed = false;
+      hidePairModal();
       haptic(20);
       forceReconnect();
     } catch (_) {
       pairError.textContent = "Could not reach PC server. Check Wi-Fi.";
       pairError.classList.remove("hidden");
-    }
-  });
-
-  btnApplyUrl.addEventListener("click", () => {
-    const raw = qrUrlInput.value.trim();
-    if (!raw) return;
-    try {
-      const parsed = new URL(raw, window.location.origin);
-      const extracted = parsed.searchParams.get("token") || raw;
-      token = extracted;
-      localStorage.setItem("aircontrol_token", token);
-      qrUrlInput.value = "";
-      pairError.textContent = "Token updated. Enter the 4-digit PIN above if this is a new device.";
-      pairError.classList.remove("hidden");
-      forceReconnect();
-    } catch (_) {
-      token = raw;
-      localStorage.setItem("aircontrol_token", token);
-      qrUrlInput.value = "";
-      forceReconnect();
     }
   });
 
@@ -306,6 +298,7 @@
   let reconnectDelay = 500;
 
   function setStatus(state, text) {
+    if (btnStatusConnect.dataset.state === state && statusText.textContent === text) return;
     statusDot.className = `status-dot ${state}`;
     statusText.textContent = text;
     btnStatusConnect.dataset.state = state;
@@ -343,6 +336,7 @@
       return;
     }
     setStatus("connecting", "Connecting…");
+    if (!deviceToken) openPairModal();
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
     const params = new URLSearchParams({
       token: token || "",
@@ -353,19 +347,17 @@
 
     ws.onopen = () => {
       reconnectDelay = 500;
+      pairDismissed = false;
       setStatus("connected", "Connected");
       startHeartbeat();
+      hidePairModal();
     };
 
-    ws.onclose = (ev) => {
+    ws.onclose = () => {
       stopHeartbeat();
       ws = null;
-      if (ev.code === 4401 || ev.code === 4403) {
-        setStatus("disconnected", "Tap to enter PIN");
-        openPairModal("Enter the 4-digit PIN shown in the AirControl window to connect.");
-        return;
-      }
-      setStatus("connecting", "Reconnecting…");
+      setStatus("connecting", "Connecting…");
+      openPairModal();
       scheduleReconnect();
     };
 
