@@ -29,7 +29,7 @@ The phone is held in portrait. The touchpad is the primary surface and stays on 
 Confirmed client capabilities that stay:
 
 - One-finger move, tap to left-click, hold or double-tap to drag, two-finger tap to right-click, two-finger scroll, two-finger pinch to zoom.
-- Optional Air Mouse mode: phone orientation drives relative cursor motion after calibration, with sensitivity, jitter filtering, cursor freeze/recenter, and tap/hold mouse controls. Optional local HTTPS enables device orientation in secure-context browsers when the phone trusts the configured certificate; HTTP remains available when TLS is not configured. Sensor compatibility has not been validated on physical devices.
+- Optional Air Mouse mode: phone rotation (yaw and pitch of the pointing direction) drives relative cursor motion after calibration, with sensitivity, adaptive jitter filtering, cursor freeze/recenter, and tap/hold mouse controls. Optional local HTTPS enables device orientation in secure-context browsers when the phone trusts the configured certificate; HTTP remains available when TLS is not configured. Sensor compatibility has not been validated on physical devices.
 - Modifier latch (Ctrl, Alt, Shift, Win) plus Esc, Tab, Backspace, Enter, and the existing shortcut and arrow keys.
 - A system keyboard that can be summoned for live typing, and a field that sends pasted text.
 - Settings that persist in `localStorage`: tracking profile (Smooth, Precise, Fast), adaptive smooth filter, pointer sensitivity, scroll speed, natural scroll, kinetic scroll momentum, haptics, and theme.

@@ -112,7 +112,7 @@ The thumb stack stays on the pad:
 
 ### Air Mouse
 
-Air Mouse uses phone orientation to send relative cursor deltas through the existing WebSocket mouse-move protocol. Hold the phone comfortably and still, then choose **Recenter / Calibrate**; calibration averages recent sensor samples. Small wrist rotations move the cursor. Sensitivity defaults to 90 px/° with **Precise**, **Balanced**, and **Fast** presets, plus a slider and adjustable jitter deadzone. **Freeze cursor** pauses movement and recenters when unfrozen. Tap the surface to left-click, double-tap to double-click, hold to drag, or use a two-finger tap to right-click. The mouse buttons below the surface remain available as fallbacks in either mode.
+Air Mouse uses phone orientation to send relative cursor deltas through the existing WebSocket mouse-move protocol. Hold the phone comfortably, then choose **Recenter / Calibrate**; this selects the pointing direction and centers the PC cursor. Turning your wrist sideways moves the cursor sideways and tipping the phone up or down moves it up or down, in either hold. Motion follows changes in pointing direction rather than absolute phone position; recalibrate to reset your wrist posture or switch between holds. Sensitivity defaults to 90 px/° with **Precise**, **Balanced**, and **Fast** presets, plus a slider and adjustable jitter deadzone. Use **Invert up / down** if tipping feels reversed. **Freeze cursor** pauses movement and recenters when unfrozen. Tap the surface to left-click, double-tap to double-click, hold to drag, or use a two-finger tap to right-click. The mouse buttons below the surface remain available as fallbacks in either mode.
 
 **Sensor security:** [Device orientation](https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent) requires a secure context in browsers that enforce the [secure-context requirement](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts). The default HTTP LAN address remains available; optionally configure HTTPS using the steps above. The phone must trust the certificate or Air Mouse will report certificate/secure-context guidance and sensor motion will remain unavailable. Some browsers also require [motion permission](https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent/requestPermission_static) from a user gesture, which Air Mouse requests when selected. Browser support and permission behavior vary, and sensor behavior has not been validated on physical phones.
 
@@ -172,21 +172,21 @@ New-NetFirewallRule -DisplayName "AirControl LAN" -Direction Inbound -LocalPort 
 
 | Gesture | PC action |
 | --- | --- |
-| Phone tilt after calibration | Relative cursor movement |
+| Turn or tip the phone after calibration | Relative cursor movement |
 | Tap | Left click |
 | Double-tap | Double-click |
 | Press and hold, then tilt | Hold left button and drag |
 | Two-finger tap | Right-click |
 | Freeze cursor | Pause motion; recenter when unfrozen |
 
-Air Mouse is an additional mode; the Touchpad mode and its gesture thresholds are unchanged. Recenter whenever the phone's neutral holding position changes. A mode change, page hide, reconnect, or WebSocket disconnect releases client-held buttons; the server also releases all held buttons when a socket ends or AirControl stops.
+Air Mouse is an additional mode; the Touchpad mode and its gesture thresholds are unchanged. Recalibrate if you switch between holding the phone flat and upright. A mode change, page hide, reconnect, or WebSocket disconnect releases client-held buttons; the server also releases all held buttons when a socket ends or AirControl stops.
 
 ## Why the cursor feels native
 
 1. **The touch pipeline is not capped at 60 Hz.** Mobile browsers often run `requestAnimationFrame` at 60 Hz (`16.7 ms`) while the digitizer samples at 120 Hz or 240 Hz. `client/app.js` flushes accumulated deltas from `touchmove` with a `4 ms` floor.
 2. **Velocity is smoothed before it accelerates.** Raw `touchmove` gaps jitter by a few milliseconds, and a raw velocity spikes. `client/app.js` filters velocity with an exponential moving average (`0.65` prior + `0.35` current) before the pointer curve.
 3. **Windows receives relative motion.** `server/input_backend.py` calls `user32.SendInput` with `MOUSEEVENTF_MOVE` and `SetProcessDpiAwareness(2)`. Fractional pixels stay in a remainder on the server and are applied on a later move. Held mouse buttons are released if the phone drops.
-4. **Air Mouse also sends relative motion.** Its orientation processor calibrates beta/gamma to a neutral pose, applies a small-angle deadzone and smoothing, then reuses the same `m <dx> <dy>` socket message. No absolute screen coordinates are sent.
+4. **Air Mouse also sends relative motion.** Its orientation processor (`client/air-mouse.js`) tracks the phone's pointing direction in world space, so horizontal motion is yaw and vertical motion is pitch with no `beta`/`gamma` axis coupling. It filters the angle change with a speed-adaptive low-pass that uses the sensor's own timestamps (heavy smoothing at rest, light while moving), ignores sensor creep when the phone is still, applies a small hysteresis deadband in degrees, then reuses the same `m <dx> <dy>` socket message. No absolute screen coordinates are sent.
 
 ## WebSocket wire protocol (`/ws`)
 

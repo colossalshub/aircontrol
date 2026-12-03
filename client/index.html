@@ -57,7 +57,7 @@
 
       <section id="air-mouse-panel" class="touchpad-surface air-mouse-panel" aria-label="Air Mouse controls" hidden>
         <p id="air-sensor-status" class="air-sensor-status" role="status" aria-live="polite">Sensor access has not been requested.</p>
-        <p id="air-mouse-hint" class="air-mouse-hint">Hold the phone comfortably, then calibrate. Tilt to move; tap to click, double-tap to double-click, or hold to drag.</p>
+        <p id="air-mouse-hint" class="air-mouse-hint">Hold the phone comfortably, then calibrate (this also puts the cursor mid-screen). Turn your wrist or tip the phone to move; tap to click, double-tap to double-click, or hold to drag.</p>
         <details class="air-diagnostics">
           <summary>Air Mouse diagnostics (this phone only)</summary>
           <dl>
@@ -73,7 +73,8 @@
             <dt>Calibrated flag change</dt><dd id="air-diag-calibrate-state">Not attempted</dd>
             <dt>Calibration error</dt><dd id="air-diag-calibrate-error">None</dd>
             <dt>Calibration event target</dt><dd id="air-diag-calibrate-target">Not touched</dd>
-            <dt>Last cursor delta</dt><dd id="air-diag-delta">0.0, 0.0 px</dd>
+            <dt>Y inversion</dt><dd id="air-diag-invert-y">Off</dd>
+            <dt>Last sent cursor delta</dt><dd id="air-diag-delta">0.0, 0.0 px</dd>
             <dt>WebSocket</dt><dd id="air-diag-socket">Connecting</dd>
           </dl>
           <p>Orientation values stay on this phone; only relative cursor movement is sent to the paired PC.</p>
@@ -100,6 +101,13 @@
             <span id="lbl-air-deadzone" class="setting-val">0.15°</span>
           </span>
           <input id="rng-air-deadzone" class="setting-slider" type="range" min="0.05" max="0.8" step="0.05" value="0.15" aria-label="Air Mouse jitter deadzone" />
+        </label>
+        <label class="setting-row">
+          <span>
+            <span class="setting-title">Invert up / down</span>
+            <span class="setting-sub">Flip this if tipping the phone moves the cursor the wrong way</span>
+          </span>
+          <input id="chk-air-invert-y" class="setting-toggle" type="checkbox" />
         </label>
       </section>
 
@@ -333,7 +341,7 @@
     </div>
   </div>
 
-  <script src="/static/air-mouse.js?v=11"></script>
-  <script src="/static/app.js?v=12"></script>
+  <script src="/static/air-mouse.js?v=12"></script>
+  <script src="/static/app.js?v=18"></script>
 </body>
 </html>

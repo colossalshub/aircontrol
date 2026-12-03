@@ -43,6 +43,7 @@ if sys.platform == "win32":
 
     INPUT_MOUSE = 0
     MOUSEEVENTF_MOVE = 0x0001
+    MOUSEEVENTF_ABSOLUTE = 0x8000
     MOUSEEVENTF_MOVE_NOCOALESCE = 0x2000
     _send_input = ctypes.windll.user32.SendInput
     _send_input.argtypes = (wintypes.UINT, ctypes.POINTER(INPUT), ctypes.c_int)
@@ -53,6 +54,9 @@ class InputBackend(ABC):
     @abstractmethod
     def move_relative(self, dx: int, dy: int) -> None:
         pass
+
+    def center_cursor(self) -> None:
+        """Put the cursor in the middle of the primary screen (no-op by default)."""
 
     @abstractmethod
     def click(self, button: str = "left", count: int = 1) -> None:
@@ -161,6 +165,24 @@ class PynputBackend(InputBackend):
             _send_input(1, ctypes.byref(inp), ctypes.sizeof(INPUT))
         else:
             self._mouse.move(dx, dy)
+
+    def center_cursor(self) -> None:
+        if not self._is_win32:
+            return
+        inp = INPUT(
+            type=INPUT_MOUSE,
+            u=_INPUTunion(
+                mi=MOUSEINPUT(
+                    dx=32768,
+                    dy=32768,
+                    mouseData=0,
+                    dwFlags=MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE,
+                    time=0,
+                    dwExtraInfo=0,
+                )
+            ),
+        )
+        _send_input(1, ctypes.byref(inp), ctypes.sizeof(INPUT))
 
     def click(self, button: str = "left", count: int = 1) -> None:
         btn = self._buttons.get(button, self._buttons["left"])

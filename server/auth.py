@@ -155,6 +155,9 @@ def validate_ws_message(raw: Any) -> dict[str, Any] | None:
     if msg_type == "p":
         return {"t": "p"}
 
+    if msg_type == "center":
+        return {"t": "center"}
+
     return None
 
 

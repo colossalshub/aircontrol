@@ -34,6 +34,7 @@ from server.tls import TLSSettings, load_tls_settings
 
 _JSON_ACTIVITY = {
     "m": "Moving",
+    "center": "Moving",
     "s": "Scrolling",
     "z": "Zooming",
     "c": "Clicking",
@@ -339,6 +340,11 @@ async def websocket_endpoint(
 
             elif msg_type == "key":
                 backend.send_key(msg["k"], msg["m"])
+
+            elif msg_type == "center":
+                _rem_x = 0.0
+                _rem_y = 0.0
+                backend.center_cursor()
 
             elif msg_type == "p":
                 await websocket.send_json({"t": "p"})

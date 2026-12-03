@@ -25,6 +25,7 @@
   const airDiagSensor = document.getElementById("air-diag-sensor");
   const airDiagOrientation = document.getElementById("air-diag-orientation");
   const airDiagCalibration = document.getElementById("air-diag-calibration");
+  const airDiagInvertY = document.getElementById("air-diag-invert-y");
   const airDiagCalibrateClicks = document.getElementById("air-diag-calibrate-clicks");
   const airDiagCalibrateRuns = document.getElementById("air-diag-calibrate-runs");
   const airDiagCalibrateOrientation = document.getElementById("air-diag-calibrate-orientation");
@@ -38,6 +39,7 @@
   const rngAirSensitivity = document.getElementById("rng-air-sensitivity");
   const lblAirSensitivity = document.getElementById("lbl-air-sensitivity");
   const airSensitivityPresets = document.querySelectorAll("[data-air-sensitivity-preset]");
+  const chkAirInvertY = document.getElementById("chk-air-invert-y");
   const rngAirDeadzone = document.getElementById("rng-air-deadzone");
   const lblAirDeadzone = document.getElementById("lbl-air-deadzone");
 
@@ -93,6 +95,7 @@
     airDeadzone: Number.isFinite(savedAirDeadzone)
       ? Math.min(0.8, Math.max(0.05, savedAirDeadzone))
       : 0.15,
+    airInvertY: localStorage.getItem("aircontrol_air_invert_y_v4") === "true",
     profile: localStorage.getItem("aircontrol_profile") || "smooth",
     smoothFilter: localStorage.getItem("aircontrol_smooth_filter") !== "false",
     scrollSpeed: parseFloat(localStorage.getItem("aircontrol_scroll_speed") || "1.0"),
@@ -125,6 +128,7 @@
     lblAirSensitivity.textContent = `${settings.airSensitivity.toFixed(0)} px/°`;
     rngAirDeadzone.value = String(settings.airDeadzone);
     lblAirDeadzone.textContent = `${settings.airDeadzone.toFixed(2)}°`;
+    if (chkAirInvertY) chkAirInvertY.checked = settings.airInvertY;
     airSensitivityPresets.forEach((button) => {
       const active = Number(button.getAttribute("data-air-sensitivity-preset")) === settings.airSensitivity;
       button.classList.toggle("active", active);
@@ -201,6 +205,14 @@
     lblAirDeadzone.textContent = `${settings.airDeadzone.toFixed(2)}°`;
     airMouseMotion.deadzone = settings.airDeadzone;
   });
+
+  if (chkAirInvertY) {
+    chkAirInvertY.addEventListener("change", () => {
+      settings.airInvertY = chkAirInvertY.checked;
+      localStorage.setItem("aircontrol_air_invert_y_v4", String(settings.airInvertY));
+      scheduleAirDiagnosticsUpdate();
+    });
+  }
 
   rngScrollSpeed.addEventListener("input", () => {
     settings.scrollSpeed = parseFloat(rngScrollSpeed.value);
@@ -634,7 +646,6 @@
   let airNeedsRecenter = false;
   const airMouseMotion = new window.AirControlAirMouse.AirMouseMotion({
     deadzone: settings.airDeadzone,
-    smoothing: 0.65,
   });
 
   airDiagSecure.textContent = window.isSecureContext === true ? "Yes" : "No";
@@ -654,6 +665,7 @@
       : airNeedsRecenter
         ? "Recenter required"
         : "Calibrated";
+    airDiagInvertY.textContent = settings.airInvertY ? "On" : "Off";
     airDiagDelta.textContent = `${lastAirDelta.dx.toFixed(1)}, ${lastAirDelta.dy.toFixed(1)} px`;
   }
 
@@ -695,12 +707,12 @@
       return;
     }
     if (document.visibilityState !== "visible") return;
-    orientationSamples.push({ beta: event.beta, gamma: event.gamma });
+    orientationSamples.push({ alpha: event.alpha, beta: event.beta, gamma: event.gamma });
     if (orientationSamples.length > 12) orientationSamples.shift();
     if (airNeedsRecenter) {
       airNeedsRecenter = false;
       if (airMouseMotion.calibrated) {
-        airMouseMotion.calibrate(event.beta, event.gamma);
+        airMouseMotion.calibrate(event.beta, event.gamma, event.alpha);
         lastAirDelta = { dx: 0, dy: 0 };
         setAirSensorStatus("Recentered after reconnecting or returning to the app.", "ready");
       }
@@ -716,11 +728,19 @@
       scheduleAirDiagnosticsUpdate();
       return;
     }
-    const delta = airMouseMotion.process(event.beta, event.gamma, settings.airSensitivity);
-    if (delta) lastAirDelta = delta;
+    const delta = airMouseMotion.process(
+      { alpha: event.alpha, beta: event.beta, gamma: event.gamma },
+      settings.airSensitivity,
+      event.timeStamp,
+    );
+    const sentDelta = delta && {
+      dx: delta.dx,
+      dy: settings.airInvertY ? -delta.dy : delta.dy,
+    };
+    if (sentDelta) lastAirDelta = sentDelta;
     scheduleAirDiagnosticsUpdate();
-    if (delta && (delta.dx !== 0 || delta.dy !== 0)) {
-      sendMoveDelta(delta.dx, delta.dy);
+    if (sentDelta && (sentDelta.dx !== 0 || sentDelta.dy !== 0)) {
+      sendMoveDelta(sentDelta.dx, sentDelta.dy);
     }
   }
 
@@ -860,7 +880,11 @@
     const calibrationSample =
       window.AirControlAirMouse.averageOrientation(orientationSamples) || latestOrientation;
     const calibrated = calibrationSample &&
-      airMouseMotion.calibrate(calibrationSample.beta, calibrationSample.gamma);
+      airMouseMotion.calibrate(
+        calibrationSample.beta,
+        calibrationSample.gamma,
+        calibrationSample.alpha,
+      );
     airDiagCalibrateState.textContent =
       `${wasCalibrated ? "true" : "false"} -> ${airMouseMotion.calibrated ? "true" : "false"}`;
 
@@ -874,7 +898,9 @@
     airDiagCalibrateError.textContent = "None";
     airNeedsRecenter = false;
     lastAirDelta = { dx: 0, dy: 0 };
-    setAirSensorStatus("Calibrated. Tilt to move the cursor.", "ready");
+    flushAllNow();
+    send({ t: "center" });
+    setAirSensorStatus("Calibrated. Cursor centered. Turn your wrist to move it.", "ready");
     scheduleAirDiagnosticsUpdate();
     haptic(15);
   }
@@ -893,7 +919,11 @@
     btnAirFreeze.classList.toggle("active", airCursorFrozen);
     btnAirFreeze.setAttribute("aria-pressed", String(airCursorFrozen));
     if (!airCursorFrozen && latestOrientation) {
-      airMouseMotion.calibrate(latestOrientation.beta, latestOrientation.gamma);
+      airMouseMotion.calibrate(
+        latestOrientation.beta,
+        latestOrientation.gamma,
+        latestOrientation.alpha,
+      );
       lastAirDelta = { dx: 0, dy: 0 };
       airNeedsRecenter = false;
       setAirSensorStatus("Recentered. Tilt to move the cursor.", "ready");
