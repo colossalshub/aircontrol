@@ -15,6 +15,7 @@ const powerButton = document.getElementById("power");
 const powerWord = document.getElementById("power-word");
 
 let powerBusy = false;
+let statusFailures = 0;
 
 let qrDrawn = false;
 let copyTimer = 0;
@@ -104,9 +105,11 @@ async function tick() {
   try {
     const res = await fetch("/api/status", { cache: "no-store" });
     if (!res.ok) throw new Error("status");
+    statusFailures = 0;
     render(await res.json());
   } catch (_) {
-    setLamp("off", "Stopped");
+    statusFailures += 1;
+    if (statusFailures >= 3) setLamp("off", "Stopped");
   }
 }
 

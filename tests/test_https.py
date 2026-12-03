@@ -142,6 +142,8 @@ def test_http_server_starts_without_tls_settings(monkeypatch):
 
     server, thread, port = _start_server(app)
     try:
+        assert server.config.ws_ping_interval == 30.0
+        assert server.config.ws_ping_timeout == 60.0
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=5) as response:
             assert response.status == 200
             assert "AirControl" in response.read().decode("utf-8")

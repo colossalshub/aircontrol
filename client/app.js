@@ -432,6 +432,10 @@
     if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
       return;
     }
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
     setStatus("connecting", "Connecting…");
     if (!deviceToken) openPairModal();
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
@@ -440,9 +444,11 @@
       device: deviceToken || "",
     });
     const wsUrl = `${proto}//${window.location.host}/ws?${params.toString()}`;
-    ws = new WebSocket(wsUrl);
+    const socket = new WebSocket(wsUrl);
+    ws = socket;
 
-    ws.onopen = () => {
+    socket.onopen = () => {
+      if (ws !== socket) return;
       reconnectDelay = 500;
       if (airMouseMotion.calibrated) airNeedsRecenter = true;
       scheduleAirDiagnosticsUpdate();
@@ -452,7 +458,8 @@
       hidePairModal();
     };
 
-    ws.onclose = () => {
+    socket.onclose = () => {
+      if (ws !== socket) return;
       stopHeartbeat();
       if (airMouseMotion.calibrated) airNeedsRecenter = true;
       scheduleAirDiagnosticsUpdate();
@@ -464,14 +471,13 @@
       scheduleReconnect();
     };
 
-    ws.onerror = () => {
-      if (ws) ws.close();
-    };
+    socket.onerror = () => socket.close();
   }
 
   function scheduleReconnect() {
     if (reconnectTimer) clearTimeout(reconnectTimer);
     reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
       reconnectDelay = Math.min(reconnectDelay * 1.5, 3500);
       connect();
     }, reconnectDelay);

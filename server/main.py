@@ -54,6 +54,8 @@ _rem_x: float = 0.0
 _rem_y: float = 0.0
 _scroll_rem_x: float = 0.0
 _scroll_rem_y: float = 0.0
+_WS_PING_INTERVAL = 30.0
+_WS_PING_TIMEOUT = 60.0
 
 
 def _reclaim_port_if_in_use(host: str, port: int) -> None:
@@ -389,6 +391,8 @@ def start_background(
         log_level="warning",
         access_log=False,
         ws_per_message_deflate=False,
+        ws_ping_interval=_WS_PING_INTERVAL,
+        ws_ping_timeout=_WS_PING_TIMEOUT,
         **(tls_settings.uvicorn_kwargs() if tls_settings is not None else {}),
     )
     server = uvicorn.Server(config)
@@ -430,6 +434,8 @@ def main() -> None:
         port=port,
         log_level="warning",
         ws_per_message_deflate=False,
+        ws_ping_interval=_WS_PING_INTERVAL,
+        ws_ping_timeout=_WS_PING_TIMEOUT,
         **(tls_settings.uvicorn_kwargs() if tls_settings is not None else {}),
     )
 

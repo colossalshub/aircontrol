@@ -102,6 +102,8 @@ The window listens on `127.0.0.1` only. The PIN and the phone list are not avail
 
 Touchpad is the default mode and fills the screen. One finger moves the cursor. The hint on an empty pad says the rest: tap clicks, two fingers scroll. Use the Touchpad / Air Mouse switch above the surface to change modes. Connection state is the lamp and one word next to the AirControl name: connecting, connected, or stopped. Tap that control to pair again.
 
+The phone retries automatically after a dropped connection, and the PC allows brief Wi-Fi or browser pauses before closing an idle socket. For the most reliable response, keep the phone on the same Wi-Fi as the PC and keep AirControl open; mobile operating systems may pause network activity when an app is in the background.
+
 The thumb stack stays on the pad:
 
 - **Ctrl, Alt, Shift, Win** latch and apply to the next key.
