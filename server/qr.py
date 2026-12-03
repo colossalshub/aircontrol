@@ -1,5 +1,7 @@
 import io
+import ipaddress
 import socket
+from urllib.parse import urlencode
 import qrcode
 import qrcode.image.svg
 
@@ -42,6 +44,24 @@ def pairing_qr_svg(url: str) -> str:
     if "<script" in svg.lower():
         raise RuntimeError("QR SVG was not plain")
     return svg
+
+
+def phone_url(
+    host: str,
+    port: int,
+    token: str | None = None,
+    secure: bool = False,
+) -> str:
+    """Build the phone address and optional one-time pairing URL."""
+    try:
+        address = f"[{host}]" if ipaddress.ip_address(host).version == 6 else host
+    except ValueError:
+        address = host
+    scheme = "https" if secure else "http"
+    url = f"{scheme}://{address}:{port}/"
+    if token:
+        url += "?" + urlencode({"token": token})
+    return url
 
 
 def print_pairing_banner(url: str, pin: str | None = None, panic_hotkey: str = "Ctrl+Alt+Shift+Q") -> None:

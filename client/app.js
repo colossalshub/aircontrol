@@ -14,6 +14,32 @@
   const btnLeft = document.getElementById("btn-left");
   const btnMiddle = document.getElementById("btn-middle");
   const btnRight = document.getElementById("btn-right");
+  const btnModeTouchpad = document.getElementById("btn-mode-touchpad");
+  const btnModeAirMouse = document.getElementById("btn-mode-airmouse");
+  const airMousePanel = document.getElementById("air-mouse-panel");
+  const airSensorStatus = document.getElementById("air-sensor-status");
+  const airMouseHint = document.getElementById("air-mouse-hint");
+  const airDiagSecure = document.getElementById("air-diag-secure");
+  const airDiagApi = document.getElementById("air-diag-api");
+  const airDiagPermission = document.getElementById("air-diag-permission");
+  const airDiagSensor = document.getElementById("air-diag-sensor");
+  const airDiagOrientation = document.getElementById("air-diag-orientation");
+  const airDiagCalibration = document.getElementById("air-diag-calibration");
+  const airDiagCalibrateClicks = document.getElementById("air-diag-calibrate-clicks");
+  const airDiagCalibrateRuns = document.getElementById("air-diag-calibrate-runs");
+  const airDiagCalibrateOrientation = document.getElementById("air-diag-calibrate-orientation");
+  const airDiagCalibrateState = document.getElementById("air-diag-calibrate-state");
+  const airDiagCalibrateError = document.getElementById("air-diag-calibrate-error");
+  const airDiagCalibrateTarget = document.getElementById("air-diag-calibrate-target");
+  const airDiagDelta = document.getElementById("air-diag-delta");
+  const airDiagSocket = document.getElementById("air-diag-socket");
+  const btnAirCalibrate = document.getElementById("btn-air-calibrate");
+  const btnAirFreeze = document.getElementById("btn-air-freeze");
+  const rngAirSensitivity = document.getElementById("rng-air-sensitivity");
+  const lblAirSensitivity = document.getElementById("lbl-air-sensitivity");
+  const airSensitivityPresets = document.querySelectorAll("[data-air-sensitivity-preset]");
+  const rngAirDeadzone = document.getElementById("rng-air-deadzone");
+  const lblAirDeadzone = document.getElementById("lbl-air-deadzone");
 
   // Settings elements
   const touchIndicator = document.getElementById("touch-indicator");
@@ -48,9 +74,25 @@
 
   let token = localStorage.getItem("aircontrol_token") || "";
   let deviceToken = localStorage.getItem("aircontrol_device_token") || "";
+  const airSensitivityKey = "aircontrol_air_sensitivity";
+  const storedAirSensitivity = localStorage.getItem(airSensitivityKey);
+  const parsedAirSensitivity = parseFloat(storedAirSensitivity || "");
+  const legacyAirSensitivity = localStorage.getItem("aircontrol_air_sensitivity_version") !== "2";
+  const migratedAirSensitivity = Number.isFinite(parsedAirSensitivity)
+    ? Math.round(Math.min(180, Math.max(5, parsedAirSensitivity * (legacyAirSensitivity ? 15 : 1))) / 5) * 5
+    : 90;
+  if (Number.isFinite(parsedAirSensitivity)) {
+    localStorage.setItem(airSensitivityKey, String(migratedAirSensitivity));
+  }
+  localStorage.setItem("aircontrol_air_sensitivity_version", "2");
+  const savedAirDeadzone = parseFloat(localStorage.getItem("aircontrol_air_deadzone") || "0.15");
 
   const settings = {
     sensitivity: parseFloat(localStorage.getItem("aircontrol_sensitivity") || "1.65"),
+    airSensitivity: migratedAirSensitivity,
+    airDeadzone: Number.isFinite(savedAirDeadzone)
+      ? Math.min(0.8, Math.max(0.05, savedAirDeadzone))
+      : 0.15,
     profile: localStorage.getItem("aircontrol_profile") || "smooth",
     smoothFilter: localStorage.getItem("aircontrol_smooth_filter") !== "false",
     scrollSpeed: parseFloat(localStorage.getItem("aircontrol_scroll_speed") || "1.0"),
@@ -79,6 +121,15 @@
   function applySettingsUI() {
     rngSensitivity.value = String(settings.sensitivity);
     lblSensitivity.textContent = `${settings.sensitivity.toFixed(2)}x`;
+    rngAirSensitivity.value = String(settings.airSensitivity);
+    lblAirSensitivity.textContent = `${settings.airSensitivity.toFixed(0)} px/°`;
+    rngAirDeadzone.value = String(settings.airDeadzone);
+    lblAirDeadzone.textContent = `${settings.airDeadzone.toFixed(2)}°`;
+    airSensitivityPresets.forEach((button) => {
+      const active = Number(button.getAttribute("data-air-sensitivity-preset")) === settings.airSensitivity;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
     rngScrollSpeed.value = String(settings.scrollSpeed);
     lblScrollSpeed.textContent = `${settings.scrollSpeed.toFixed(1)}x`;
     if (chkNaturalScroll) chkNaturalScroll.checked = settings.naturalScroll;
@@ -120,6 +171,35 @@
     settings.sensitivity = parseFloat(rngSensitivity.value);
     localStorage.setItem("aircontrol_sensitivity", String(settings.sensitivity));
     lblSensitivity.textContent = `${settings.sensitivity.toFixed(2)}x`;
+  });
+
+  function setAirSensitivity(value) {
+    settings.airSensitivity = value;
+    rngAirSensitivity.value = String(value);
+    lblAirSensitivity.textContent = `${value.toFixed(0)} px/°`;
+    localStorage.setItem(airSensitivityKey, String(value));
+    airSensitivityPresets.forEach((button) => {
+      const active = Number(button.getAttribute("data-air-sensitivity-preset")) === value;
+      button.classList.toggle("active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  rngAirSensitivity.addEventListener("input", () => {
+    setAirSensitivity(parseFloat(rngAirSensitivity.value));
+  });
+
+  airSensitivityPresets.forEach((button) => {
+    button.addEventListener("click", () => {
+      setAirSensitivity(Number(button.getAttribute("data-air-sensitivity-preset")));
+    });
+  });
+
+  rngAirDeadzone.addEventListener("input", () => {
+    settings.airDeadzone = parseFloat(rngAirDeadzone.value);
+    localStorage.setItem("aircontrol_air_deadzone", String(settings.airDeadzone));
+    lblAirDeadzone.textContent = `${settings.airDeadzone.toFixed(2)}°`;
+    airMouseMotion.deadzone = settings.airDeadzone;
   });
 
   rngScrollSpeed.addEventListener("input", () => {
@@ -298,6 +378,7 @@
   let reconnectDelay = 500;
 
   function setStatus(state, text) {
+    airDiagSocket.textContent = text;
     if (btnStatusConnect.dataset.state === state && statusText.textContent === text) return;
     statusDot.className = `status-dot ${state}`;
     statusText.textContent = text;
@@ -324,6 +405,10 @@
       reconnectTimer = null;
     }
     reconnectDelay = 400;
+    if (airMouseMotion.calibrated) airNeedsRecenter = true;
+    scheduleAirDiagnosticsUpdate();
+    cancelActiveGestures();
+    releaseHeldMouseButtons();
     if (ws) {
       try { ws.onclose = null; ws.close(); } catch (_) {}
       ws = null;
@@ -347,6 +432,8 @@
 
     ws.onopen = () => {
       reconnectDelay = 500;
+      if (airMouseMotion.calibrated) airNeedsRecenter = true;
+      scheduleAirDiagnosticsUpdate();
       pairDismissed = false;
       setStatus("connected", "Connected");
       startHeartbeat();
@@ -355,6 +442,10 @@
 
     ws.onclose = () => {
       stopHeartbeat();
+      if (airMouseMotion.calibrated) airNeedsRecenter = true;
+      scheduleAirDiagnosticsUpdate();
+      cancelActiveGestures();
+      releaseHeldMouseButtons();
       ws = null;
       setStatus("connecting", "Connecting…");
       openPairModal();
@@ -380,9 +471,28 @@
     }
   }
 
+  const mouseButtonController = new window.AirControlAirMouse.MouseButtonController(send);
+
+  function setMouseButton(button, down) {
+    const changed = down ? mouseButtonController.down(button) : mouseButtonController.up(button);
+    if (changed && button === "left") {
+      btnLeft.classList.toggle("held", down);
+    }
+  }
+
+  function releaseHeldMouseButtons() {
+    mouseButtonController.releaseAll().forEach((button) => {
+      if (button === "left") btnLeft.classList.remove("held");
+    });
+  }
+
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       connect();
+    } else {
+      if (airMouseMotion.calibrated) airNeedsRecenter = true;
+      cancelActiveGestures();
+      releaseHeldMouseButtons();
     }
   });
 
@@ -509,6 +619,297 @@
     }
   }
 
+  let controllerMode = "touchpad";
+  let sensorListenerAttached = false;
+  let sensorPermissionPending = false;
+  let sensorRequestSequence = 0;
+  let sensorWaitTimer = null;
+  let diagnosticsFrame = null;
+  let latestOrientation = null;
+  const orientationSamples = [];
+  let airCalibrateClickCount = 0;
+  let airCalibrateHandlerCount = 0;
+  let lastAirDelta = { dx: 0, dy: 0 };
+  let airCursorFrozen = false;
+  let airNeedsRecenter = false;
+  const airMouseMotion = new window.AirControlAirMouse.AirMouseMotion({
+    deadzone: settings.airDeadzone,
+    smoothing: 0.65,
+  });
+
+  airDiagSecure.textContent = window.isSecureContext === true ? "Yes" : "No";
+  airDiagApi.textContent = window.DeviceOrientationEvent ? "Available" : "Unavailable";
+
+  function updateAirDiagnostics() {
+    diagnosticsFrame = null;
+    if (latestOrientation) {
+      const angle = (value) => Number.isFinite(value) ? value.toFixed(1) : "n/a";
+      airDiagOrientation.textContent =
+        `${angle(latestOrientation.alpha)} / ${angle(latestOrientation.beta)} / ${angle(latestOrientation.gamma)}°`;
+    } else {
+      airDiagOrientation.textContent = "n/a";
+    }
+    airDiagCalibration.textContent = !airMouseMotion.calibrated
+      ? "Not calibrated"
+      : airNeedsRecenter
+        ? "Recenter required"
+        : "Calibrated";
+    airDiagDelta.textContent = `${lastAirDelta.dx.toFixed(1)}, ${lastAirDelta.dy.toFixed(1)} px`;
+  }
+
+  function scheduleAirDiagnosticsUpdate() {
+    if (diagnosticsFrame === null) {
+      diagnosticsFrame = requestAnimationFrame(updateAirDiagnostics);
+    }
+  }
+
+  function setAirSensorStatus(text, state = "waiting") {
+    airSensorStatus.textContent = text;
+    airSensorStatus.dataset.state = state;
+    scheduleAirDiagnosticsUpdate();
+  }
+
+  function removeAirSensorListener() {
+    sensorRequestSequence += 1;
+    if (sensorWaitTimer) {
+      clearTimeout(sensorWaitTimer);
+      sensorWaitTimer = null;
+    }
+    if (sensorListenerAttached) {
+      window.removeEventListener("deviceorientation", handleDeviceOrientation);
+      sensorListenerAttached = false;
+    }
+  }
+
+  function handleDeviceOrientation(event) {
+    airDiagSensor.textContent = "Receiving";
+    latestOrientation = { alpha: event.alpha, beta: event.beta, gamma: event.gamma };
+    scheduleAirDiagnosticsUpdate();
+    if (sensorWaitTimer) {
+      clearTimeout(sensorWaitTimer);
+      sensorWaitTimer = null;
+    }
+    if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) {
+      airDiagSensor.textContent = "No usable tilt values";
+      setAirSensorStatus("Orientation events arrived without usable tilt values. Use the mouse buttons instead.", "error");
+      return;
+    }
+    if (document.visibilityState !== "visible") return;
+    orientationSamples.push({ beta: event.beta, gamma: event.gamma });
+    if (orientationSamples.length > 12) orientationSamples.shift();
+    if (airNeedsRecenter) {
+      airNeedsRecenter = false;
+      if (airMouseMotion.calibrated) {
+        airMouseMotion.calibrate(event.beta, event.gamma);
+        lastAirDelta = { dx: 0, dy: 0 };
+        setAirSensorStatus("Recentered after reconnecting or returning to the app.", "ready");
+      }
+      return;
+    }
+    if (!airMouseMotion.calibrated) {
+      setAirSensorStatus("Sensor ready. Hold steady and calibrate.", "ready");
+      return;
+    }
+    if (airCursorFrozen) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      airNeedsRecenter = true;
+      scheduleAirDiagnosticsUpdate();
+      return;
+    }
+    const delta = airMouseMotion.process(event.beta, event.gamma, settings.airSensitivity);
+    if (delta) lastAirDelta = delta;
+    scheduleAirDiagnosticsUpdate();
+    if (delta && (delta.dx !== 0 || delta.dy !== 0)) {
+      sendMoveDelta(delta.dx, delta.dy);
+    }
+  }
+
+  async function requestAirMouseSensor() {
+    if (sensorListenerAttached) return;
+    if (sensorPermissionPending) {
+      setAirSensorStatus("Waiting for the sensor permission prompt…");
+      return;
+    }
+    airDiagSensor.textContent = "Waiting";
+    if (window.isSecureContext !== true) {
+      setAirSensorStatus(
+        "Sensor access needs HTTPS trusted by this phone. Install the AirControl CA; never bypass certificate warnings.",
+        "error",
+      );
+      airDiagSensor.textContent = "Blocked by secure context";
+      airDiagPermission.textContent = "Blocked by insecure context";
+      return;
+    }
+    const OrientationEvent = window.DeviceOrientationEvent;
+    if (!OrientationEvent) {
+      setAirSensorStatus("Device orientation is not available in this browser. Mouse buttons still work.", "error");
+      airDiagSensor.textContent = "Unavailable";
+      airDiagPermission.textContent = "Unavailable";
+      return;
+    }
+
+    sensorPermissionPending = true;
+    const requestSequence = ++sensorRequestSequence;
+    try {
+      if (typeof OrientationEvent.requestPermission === "function") {
+        airDiagPermission.textContent = "Requesting";
+        const permissionRequest = OrientationEvent.requestPermission();
+        const permission = await permissionRequest;
+        if (requestSequence !== sensorRequestSequence || controllerMode !== "airmouse") return;
+        if (permission !== "granted") {
+          airDiagPermission.textContent = "Denied";
+          setAirSensorStatus(
+            "Motion permission was denied. Allow motion access for AirControl in browser settings, then retry.",
+            "error",
+          );
+          return;
+        }
+        airDiagPermission.textContent = "Granted";
+      } else {
+        airDiagPermission.textContent = "Browser-managed";
+      }
+      if (requestSequence !== sensorRequestSequence || controllerMode !== "airmouse") return;
+      latestOrientation = null;
+      orientationSamples.length = 0;
+      lastAirDelta = { dx: 0, dy: 0 };
+      airDiagSensor.textContent = "Waiting";
+      airMouseMotion.reset();
+      airNeedsRecenter = false;
+      window.addEventListener("deviceorientation", handleDeviceOrientation);
+      sensorListenerAttached = true;
+      setAirSensorStatus("Waiting for sensor data…");
+      sensorWaitTimer = setTimeout(() => {
+        if (!latestOrientation) {
+          airDiagSensor.textContent = "No data received";
+          setAirSensorStatus("No sensor data received. Check browser permissions or use the mouse buttons.", "error");
+        }
+      }, 3000);
+    } catch (_) {
+      if (requestSequence === sensorRequestSequence && controllerMode === "airmouse") {
+        airDiagPermission.textContent = "Request failed";
+        setAirSensorStatus(
+          "Motion permission failed. Retry from Air Mouse or check browser privacy settings.",
+          "error",
+        );
+      }
+    } finally {
+      sensorPermissionPending = false;
+      if (requestSequence !== sensorRequestSequence && controllerMode === "airmouse") {
+        setAirSensorStatus("Select Air Mouse again to request sensor access.");
+      }
+    }
+  }
+
+  function setControllerMode(nextMode) {
+    if (controllerMode === nextMode) return;
+    controllerMode = nextMode;
+    const airMode = nextMode === "airmouse";
+    touchpad.hidden = airMode;
+    airMousePanel.hidden = !airMode;
+    btnModeTouchpad.classList.toggle("active", !airMode);
+    btnModeTouchpad.setAttribute("aria-pressed", String(!airMode));
+    btnModeAirMouse.classList.toggle("active", airMode);
+    btnModeAirMouse.setAttribute("aria-pressed", String(airMode));
+    cancelActiveGestures();
+    releaseHeldMouseButtons();
+
+    if (airMode) {
+      requestAirMouseSensor();
+    } else {
+      removeAirSensorListener();
+      airMouseMotion.reset();
+      latestOrientation = null;
+      orientationSamples.length = 0;
+      lastAirDelta = { dx: 0, dy: 0 };
+      airCursorFrozen = false;
+      airNeedsRecenter = false;
+      airDiagSensor.textContent = "Stopped";
+      airDiagPermission.textContent = "Not requested";
+      btnAirFreeze.textContent = "Freeze cursor";
+      btnAirFreeze.classList.remove("active");
+      btnAirFreeze.setAttribute("aria-pressed", "false");
+      setAirSensorStatus("Sensor access has not been requested.");
+    }
+  }
+
+  btnModeTouchpad.addEventListener("click", () => setControllerMode("touchpad"));
+  btnModeAirMouse.addEventListener("click", () => {
+    if (controllerMode === "airmouse") {
+      requestAirMouseSensor();
+    } else {
+      setControllerMode("airmouse");
+    }
+  });
+
+  function describeCalibrationEventTarget(target) {
+    const tag = target && typeof target.tagName === "string"
+      ? target.tagName.toLowerCase()
+      : "non-element";
+    const id = target && typeof target.id === "string" && target.id ? `#${target.id}` : "";
+    const insideButton = target === btnAirCalibrate ||
+      (typeof btnAirCalibrate.contains === "function" && btnAirCalibrate.contains(target));
+    return `${tag}${id}; inside calibrate button: ${insideButton ? "yes" : "no"}`;
+  }
+
+  function handleAirCalibration() {
+    airCalibrateHandlerCount += 1;
+    airDiagCalibrateRuns.textContent = String(airCalibrateHandlerCount);
+    airDiagCalibrateOrientation.textContent = latestOrientation ? "Yes" : "No";
+
+    const wasCalibrated = airMouseMotion.calibrated;
+    const calibrationSample =
+      window.AirControlAirMouse.averageOrientation(orientationSamples) || latestOrientation;
+    const calibrated = calibrationSample &&
+      airMouseMotion.calibrate(calibrationSample.beta, calibrationSample.gamma);
+    airDiagCalibrateState.textContent =
+      `${wasCalibrated ? "true" : "false"} -> ${airMouseMotion.calibrated ? "true" : "false"}`;
+
+    if (!calibrated) {
+      airDiagCalibrateError.textContent = !latestOrientation
+        ? "No orientation sample available"
+        : "Orientation beta/gamma are not finite";
+      setAirSensorStatus("Waiting for sensor data before calibration…");
+      return;
+    }
+    airDiagCalibrateError.textContent = "None";
+    airNeedsRecenter = false;
+    lastAirDelta = { dx: 0, dy: 0 };
+    setAirSensorStatus("Calibrated. Tilt to move the cursor.", "ready");
+    scheduleAirDiagnosticsUpdate();
+    haptic(15);
+  }
+
+  btnAirCalibrate.addEventListener("click", (event) => {
+    airCalibrateClickCount += 1;
+    airDiagCalibrateClicks.textContent = String(airCalibrateClickCount);
+    airDiagCalibrateTarget.textContent =
+      `click: ${describeCalibrationEventTarget(event.target)}`;
+    handleAirCalibration();
+  });
+
+  btnAirFreeze.addEventListener("click", () => {
+    airCursorFrozen = !airCursorFrozen;
+    btnAirFreeze.textContent = airCursorFrozen ? "Unfreeze cursor" : "Freeze cursor";
+    btnAirFreeze.classList.toggle("active", airCursorFrozen);
+    btnAirFreeze.setAttribute("aria-pressed", String(airCursorFrozen));
+    if (!airCursorFrozen && latestOrientation) {
+      airMouseMotion.calibrate(latestOrientation.beta, latestOrientation.gamma);
+      lastAirDelta = { dx: 0, dy: 0 };
+      airNeedsRecenter = false;
+      setAirSensorStatus("Recentered. Tilt to move the cursor.", "ready");
+    } else if (airCursorFrozen) {
+      setAirSensorStatus("Cursor frozen. Sensor remains active.", "ready");
+    } else {
+      setAirSensorStatus("Waiting for sensor data…");
+    }
+    scheduleAirDiagnosticsUpdate();
+  });
+
+  document.addEventListener("pagehide", () => {
+    cancelActiveGestures();
+    releaseHeldMouseButtons();
+  });
+
   function computeGain(v, profile) {
     // v: smoothed velocity in px/ms
     if (profile === "precise") {
@@ -585,12 +986,12 @@
     touchpad.classList.add("dragging");
     setBadge("Click-Dragging");
     haptic(25);
-    send({ t: "md", b: "left" });
+    setMouseButton("left", true);
   }
 
   function stopDrag() {
     if (mode === "drag") {
-      send({ t: "mu", b: "left" });
+      setMouseButton("left", false);
     }
     touchpad.classList.remove("dragging");
     setBadge("");
@@ -603,6 +1004,19 @@
     const midY = (t0.clientY + t1.clientY) / 2;
     const spread = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
     return { midX, midY, spread };
+  }
+
+  function cancelActiveGestures() {
+    cancelAirGesture();
+    clearHoldTimer();
+    if (mode === "drag") setMouseButton("left", false);
+    mode = "none";
+    maxFingersInGesture = 0;
+    primaryId = null;
+    touchpad.classList.remove("active", "dragging");
+    updateTouchIndicator(0, 0, false);
+    setBadge("");
+    stopKinetic();
   }
 
   touchpad.addEventListener("touchstart", (e) => {
@@ -826,22 +1240,210 @@
   touchpad.addEventListener("touchend", handleTouchEnd, { passive: false });
   touchpad.addEventListener("touchcancel", handleTouchEnd, { passive: false });
 
+  const AIR_MOUSE_HINT = airMouseHint.textContent;
+  const AIR_TAP_MAX_MS = 260;
+  const AIR_TAP_MAX_DIST = 10;
+  const AIR_DOUBLE_TAP_MS = 280;
+  const AIR_DOUBLE_TAP_MAX_DIST = 36;
+  const isAirMouseControlTarget = window.AirControlAirMouse.isAirMouseControlTarget;
+  let airGesture = null;
+  let airHoldTimer = null;
+  let airPendingTap = null;
+
+  function clearAirHoldTimer() {
+    if (airHoldTimer) {
+      clearTimeout(airHoldTimer);
+      airHoldTimer = null;
+    }
+  }
+
+  function flushAirPendingTap() {
+    if (!airPendingTap) return;
+    clearTimeout(airPendingTap.timer);
+    airPendingTap = null;
+    haptic(8);
+    send({ t: "c", b: "left" });
+  }
+
+  function cancelAirGesture(cancelPendingTap = true) {
+    clearAirHoldTimer();
+    if (airGesture && airGesture.doubleTapCandidate) {
+      send({ t: "c", b: "left" });
+    }
+    if (airGesture && airGesture.held) {
+      setMouseButton("left", false);
+    }
+    airGesture = null;
+    airMousePanel.classList.remove("dragging");
+    airMouseHint.textContent = AIR_MOUSE_HINT;
+    if (cancelPendingTap && airPendingTap) {
+      clearTimeout(airPendingTap.timer);
+      airPendingTap = null;
+    }
+  }
+
+  function isAirDoubleTapCandidate(x, y, now) {
+    if (!airPendingTap) return false;
+    const closeEnough = Math.hypot(x - airPendingTap.x, y - airPendingTap.y) <= AIR_DOUBLE_TAP_MAX_DIST;
+    if (!closeEnough || now - airPendingTap.time > AIR_DOUBLE_TAP_MS) return false;
+    clearTimeout(airPendingTap.timer);
+    airPendingTap = null;
+    return true;
+  }
+
+  function sendAirSingleTap(x, y, now) {
+    if (airPendingTap) {
+      flushAirPendingTap();
+    }
+
+    const pending = { x, y, time: now, timer: null };
+    pending.timer = setTimeout(() => {
+      if (airPendingTap !== pending) return;
+      airPendingTap = null;
+      haptic(8);
+      send({ t: "c", b: "left" });
+    }, AIR_DOUBLE_TAP_MS);
+    airPendingTap = pending;
+  }
+
+  airMousePanel.addEventListener("touchstart", (event) => {
+    if (controllerMode !== "airmouse") return;
+    const calibrationButtonTouched = event.target === btnAirCalibrate ||
+      (typeof btnAirCalibrate.contains === "function" && btnAirCalibrate.contains(event.target));
+    const isControlTarget = isAirMouseControlTarget(event.target);
+    if (calibrationButtonTouched) {
+      airDiagCalibrateTarget.textContent =
+        `touchstart: ${describeCalibrationEventTarget(event.target)}; control target: ${isControlTarget ? "yes" : "no"}`;
+    }
+    if (isControlTarget) return;
+    event.preventDefault();
+    if (calibrationButtonTouched) {
+      airDiagCalibrateTarget.textContent += "; parent prevented default: yes";
+    }
+    clearAirHoldTimer();
+    if (event.touches.length === 1) {
+      const touch = event.touches[0];
+      const startTime = performance.now();
+      airGesture = {
+        fingers: 1,
+        startTime,
+        startX: touch.clientX,
+        startY: touch.clientY,
+        maxDistance: 0,
+        held: false,
+        doubleTapCandidate: isAirDoubleTapCandidate(touch.clientX, touch.clientY, startTime),
+      };
+      airHoldTimer = setTimeout(() => {
+        if (!airGesture || airGesture.fingers !== 1 || airGesture.maxDistance > AIR_TAP_MAX_DIST) return;
+        if (airGesture.doubleTapCandidate) {
+          send({ t: "c", b: "left" });
+          airGesture.doubleTapCandidate = false;
+        }
+        airGesture.held = true;
+        setMouseButton("left", true);
+        airMousePanel.classList.add("dragging");
+        airMouseHint.textContent = "Dragging — lift your finger to release.";
+        haptic(20);
+      }, HOLD_DRAG_MS);
+    } else if (event.touches.length === 2) {
+      if (airGesture && airGesture.doubleTapCandidate) {
+        send({ t: "c", b: "left" });
+      }
+      if (airGesture && airGesture.held) setMouseButton("left", false);
+      const first = event.touches[0];
+      const second = event.touches[1];
+      airGesture = {
+        fingers: 2,
+        startTime: performance.now(),
+        startX: (first.clientX + second.clientX) / 2,
+        startY: (first.clientY + second.clientY) / 2,
+        maxDistance: 0,
+        held: false,
+        doubleTapCandidate: false,
+      };
+    } else {
+      cancelAirGesture(false);
+    }
+  }, { passive: false });
+
+  airMousePanel.addEventListener("touchmove", (event) => {
+    if (controllerMode !== "airmouse" || !airGesture) return;
+    if (isAirMouseControlTarget(event.target)) return;
+    event.preventDefault();
+    if (airGesture.fingers === 1 && event.touches.length === 1) {
+      const touch = event.touches[0];
+      airGesture.maxDistance = Math.max(
+        airGesture.maxDistance,
+        Math.hypot(touch.clientX - airGesture.startX, touch.clientY - airGesture.startY),
+      );
+    } else if (airGesture.fingers === 2 && event.touches.length >= 2) {
+      const metrics = getTwoFingerMetrics(event.touches);
+      airGesture.maxDistance = Math.max(
+        airGesture.maxDistance,
+        Math.hypot(metrics.midX - airGesture.startX, metrics.midY - airGesture.startY),
+      );
+    }
+    if (airGesture.maxDistance > AIR_TAP_MAX_DIST) {
+      clearAirHoldTimer();
+      if (airGesture.doubleTapCandidate) {
+        send({ t: "c", b: "left" });
+        airGesture.doubleTapCandidate = false;
+      }
+    }
+  }, { passive: false });
+
+  function handleAirTouchEnd(event) {
+    if (controllerMode !== "airmouse" || !airGesture) return;
+    if (isAirMouseControlTarget(event.target)) return;
+    event.preventDefault();
+    if (event.type === "touchcancel") {
+      cancelAirGesture(false);
+      return;
+    }
+    if (event.touches.length > 0) return;
+
+    clearAirHoldTimer();
+    const gesture = airGesture;
+    airGesture = null;
+    airMousePanel.classList.remove("dragging");
+    airMouseHint.textContent = AIR_MOUSE_HINT;
+    if (gesture.held) {
+      setMouseButton("left", false);
+      return;
+    }
+
+    const elapsed = performance.now() - gesture.startTime;
+    if (elapsed > AIR_TAP_MAX_MS || gesture.maxDistance > AIR_TAP_MAX_DIST) {
+      if (gesture.doubleTapCandidate) send({ t: "c", b: "left" });
+      return;
+    }
+    if (gesture.fingers === 1) {
+      const touch = event.changedTouches[0];
+      if (gesture.doubleTapCandidate) {
+        haptic(12);
+        send({ t: "c", b: "left", n: 2 });
+      } else {
+        sendAirSingleTap(touch.clientX, touch.clientY, performance.now());
+      }
+    } else if (gesture.fingers === 2) {
+      haptic(15);
+      send({ t: "c", b: "right" });
+    }
+  }
+
+  airMousePanel.addEventListener("touchend", handleAirTouchEnd, { passive: false });
+  airMousePanel.addEventListener("touchcancel", handleAirTouchEnd, { passive: false });
+
   // --- Mouse Buttons ---
-  let leftBtnHeld = false;
   btnLeft.addEventListener("touchstart", (e) => {
     e.preventDefault();
-    leftBtnHeld = true;
-    btnLeft.classList.add("held");
+    setMouseButton("left", true);
     haptic(10);
-    send({ t: "md", b: "left" });
   }, { passive: false });
 
   function releaseLeftBtn(e) {
     if (e) e.preventDefault();
-    if (!leftBtnHeld) return;
-    leftBtnHeld = false;
-    btnLeft.classList.remove("held");
-    send({ t: "mu", b: "left" });
+    setMouseButton("left", false);
   }
   btnLeft.addEventListener("touchend", releaseLeftBtn, { passive: false });
   btnLeft.addEventListener("touchcancel", releaseLeftBtn, { passive: false });

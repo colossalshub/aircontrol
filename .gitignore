@@ -5,6 +5,7 @@ __pycache__/
 venv/
 env/
 .aircontrol_state.json
+certs/
 build/
 dist/
 release/

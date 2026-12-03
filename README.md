@@ -49,6 +49,41 @@ Each [GitHub Release](https://github.com/colossalshub/aircontrol/releases) also 
 
 A new server instance stops any older AirControl process holding port `8765`. Set `AIRCONTROL_PORT` before `server/main.py` to choose another port. The window needs Edge or Chrome.
 
+## Optional HTTPS for phone sensors
+
+The phone server can use HTTPS on its existing LAN address and port. With no TLS settings, it stays on HTTP as before. Set both `AIRCONTROL_TLS_CERT` and `AIRCONTROL_TLS_KEY` to PEM files to enable HTTPS; an incomplete or invalid pair stops startup with an error instead of silently falling back to HTTP. The PC management window remains a separate HTTP service bound only to `127.0.0.1`.
+
+On Windows, install [mkcert](https://github.com/FiloSottile/mkcert#installation) (for example, `choco install mkcert`), open PowerShell in the repository, and run:
+
+```powershell
+.\packaging\setup-local-https.ps1
+```
+
+The release build also places `setup-local-https.ps1` next to `AirControl.exe`. Before changing Windows' trusted root store, the script explains that `mkcert -install` will install or reuse mkcert's local CA and asks you to type `YES`. It reuses the existing mkcert CA; it only creates a CA if one does not already exist. The script creates a certificate for the selected LAN IPv4 address (as an IP SAN) and sets the two TLS paths for your Windows user. If automatic address selection is wrong, pass the address shown by AirControl:
+
+```powershell
+.\packaging\setup-local-https.ps1 -LanIp 192.168.1.20
+```
+
+Start `run.bat` or `release\AirControl.exe` from that same PowerShell window to use the new settings immediately. The paths are also saved as Windows user environment variables; sign out and back in before launching from Explorer so it receives the updated environment. The PC window and CLI QR/banner will use `https://` on the existing port, and the phone client will use WSS automatically. The certificate includes that LAN IP; rerun setup if the PC's address changes. To turn HTTPS off, clear both user environment variables and the current shell values, then restart AirControl:
+
+```powershell
+[Environment]::SetEnvironmentVariable("AIRCONTROL_TLS_CERT", $null, "User")
+[Environment]::SetEnvironmentVariable("AIRCONTROL_TLS_KEY", $null, "User")
+Remove-Item Env:AIRCONTROL_TLS_CERT, Env:AIRCONTROL_TLS_KEY -ErrorAction SilentlyContinue
+```
+
+### Trust the mkcert CA on each phone
+
+The phone must trust the mkcert root CA before opening the HTTPS link. The setup script displays the exact paths to `rootCA.pem` and a DER-encoded public certificate at `%LOCALAPPDATA%\AirControl\certs\aircontrol-rootCA.cer`. For iPhone/iPad, transfer only this `.cer` file using a trusted offline method, such as a USB drive that can be opened in the iPhone Files app. The `.cer` contains only the public root certificate. Do not copy or share `rootCA-key.pem`: it can issue certificates trusted by every device that trusts this CA. Do not transfer the certificate through AirControl's untrusted HTTP connection or bypass a browser warning.
+
+- **Android:** Follow [Google's certificate installation steps](https://support.google.com/pixelphone/answer/2844832). In Settings, open **Security & privacy → More security settings → Encryption & credentials → Install a certificate**, then install the CA certificate. Menu names vary by Android version and manufacturer; choose the certificate-authority option, not a Wi-Fi/client certificate option. Android/browser policies differ on user-installed CAs. Open the exact `https://<PC-LAN-IP>:8765/` address and confirm the browser reports a valid secure connection before using Air Mouse.
+- **iPhone/iPad:** Open the transferred `.cer` file and follow the prompts to download/install its configuration profile. If needed, review it under **Settings → General → VPN & Device Management** and install it. Then open **Settings → General → About → Certificate Trust Settings** and enable full trust for the mkcert root certificate, following [Apple's certificate trust guide](https://support.apple.com/en-us/102390). Reopen AirControl in Safari or its home-screen app and confirm the HTTPS address loads without a certificate warning. Menu labels may vary by iOS version; remove the profile under VPN & Device Management if you no longer want to trust this local CA.
+
+Air Mouse's optional diagnostics panel reports secure-context, orientation API, permission, sensor-event, alpha/beta/gamma, calibration, relative-delta, and WebSocket state locally on the phone. Raw orientation values are not logged or sent; AirControl sends only the relative movement needed to control the cursor.
+
+If a browser reports a certificate error, stop there; do not continue past or disable the warning. Check that the root CA is installed and trusted, the phone is using the PC's current LAN IP, and the certificate was regenerated for that IP. Some Android configurations or managed browsers may not trust a locally installed CA; in that case keep using HTTP and the touchpad/on-screen buttons, or use a properly managed trusted certificate. Never expose the mkcert root private key.
+
 ## The PC window
 
 The window is a loopback page. Closing it stops AirControl. The phone server can be turned off and back on with the power switch without closing the window.
@@ -65,7 +100,7 @@ The window listens on `127.0.0.1` only. The PIN and the phone list are not avail
 
 ## The phone
 
-The touchpad fills the screen. One finger moves the cursor. The hint on an empty pad says the rest: tap clicks, two fingers scroll. Connection state is the lamp and one word next to the AirControl name: connecting, connected, or stopped. Tap that control to pair again.
+Touchpad is the default mode and fills the screen. One finger moves the cursor. The hint on an empty pad says the rest: tap clicks, two fingers scroll. Use the Touchpad / Air Mouse switch above the surface to change modes. Connection state is the lamp and one word next to the AirControl name: connecting, connected, or stopped. Tap that control to pair again.
 
 The thumb stack stays on the pad:
 
@@ -74,6 +109,12 @@ The thumb stack stays on the pad:
 - The three mouse buttons are left, middle, and right click.
 
 **Type** opens the phone's own keyboard and sends what you type. **Keys** and **Settings** slide over the pad and close back to it.
+
+### Air Mouse
+
+Air Mouse uses phone orientation to send relative cursor deltas through the existing WebSocket mouse-move protocol. Hold the phone comfortably and still, then choose **Recenter / Calibrate**; calibration averages recent sensor samples. Small wrist rotations move the cursor. Sensitivity defaults to 90 px/° with **Precise**, **Balanced**, and **Fast** presets, plus a slider and adjustable jitter deadzone. **Freeze cursor** pauses movement and recenters when unfrozen. Tap the surface to left-click, double-tap to double-click, hold to drag, or use a two-finger tap to right-click. The mouse buttons below the surface remain available as fallbacks in either mode.
+
+**Sensor security:** [Device orientation](https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent) requires a secure context in browsers that enforce the [secure-context requirement](https://developer.mozilla.org/en-US/docs/Web/Security/Defenses/Secure_Contexts). The default HTTP LAN address remains available; optionally configure HTTPS using the steps above. The phone must trust the certificate or Air Mouse will report certificate/secure-context guidance and sensor motion will remain unavailable. Some browsers also require [motion permission](https://developer.mozilla.org/en-US/docs/Web/API/DeviceOrientationEvent/requestPermission_static) from a user gesture, which Air Mouse requests when selected. Browser support and permission behavior vary, and sensor behavior has not been validated on physical phones.
 
 ### Keys
 
@@ -106,12 +147,12 @@ If browser storage is cleared, or the server state is reset, tap **AirControl** 
 
 ## Allow port 8765 in Windows Defender Firewall
 
-On first run, Windows Defender Firewall asks to allow `python.exe`. Check **Private networks**, leave **Public networks** unchecked, and click **Allow access**.
+If Windows Defender Firewall offers a broad application-level exception for AirControl or Python, cancel that prompt and use the scoped port rule below instead. Do not enable the **Public networks** profile.
 
 If the phone cannot reach the PC, open inbound TCP `8765` on private networks from an elevated PowerShell prompt:
 
 ```powershell
-New-NetFirewallRule -DisplayName "AirControl LAN" -Direction Inbound -LocalPort 8765 -Protocol TCP -Profile Private -Action Allow
+New-NetFirewallRule -DisplayName "AirControl LAN" -Direction Inbound -LocalPort 8765 -Protocol TCP -Profile Private -RemoteAddress LocalSubnet -Action Allow
 ```
 
 ## Touchpad gestures
@@ -127,11 +168,25 @@ New-NetFirewallRule -DisplayName "AirControl LAN" -Direction Inbound -LocalPort 
 | 2-finger pinch or spread | Zoom | Pinch mode after a `28 px` spread change, sent as `Ctrl` plus the scroll wheel |
 | `Ctrl+Alt+Shift+Q` on the PC | Stop | Releases held mouse buttons and exits |
 
+## Air Mouse gestures
+
+| Gesture | PC action |
+| --- | --- |
+| Phone tilt after calibration | Relative cursor movement |
+| Tap | Left click |
+| Double-tap | Double-click |
+| Press and hold, then tilt | Hold left button and drag |
+| Two-finger tap | Right-click |
+| Freeze cursor | Pause motion; recenter when unfrozen |
+
+Air Mouse is an additional mode; the Touchpad mode and its gesture thresholds are unchanged. Recenter whenever the phone's neutral holding position changes. A mode change, page hide, reconnect, or WebSocket disconnect releases client-held buttons; the server also releases all held buttons when a socket ends or AirControl stops.
+
 ## Why the cursor feels native
 
 1. **The touch pipeline is not capped at 60 Hz.** Mobile browsers often run `requestAnimationFrame` at 60 Hz (`16.7 ms`) while the digitizer samples at 120 Hz or 240 Hz. `client/app.js` flushes accumulated deltas from `touchmove` with a `4 ms` floor.
 2. **Velocity is smoothed before it accelerates.** Raw `touchmove` gaps jitter by a few milliseconds, and a raw velocity spikes. `client/app.js` filters velocity with an exponential moving average (`0.65` prior + `0.35` current) before the pointer curve.
 3. **Windows receives relative motion.** `server/input_backend.py` calls `user32.SendInput` with `MOUSEEVENTF_MOVE` and `SetProcessDpiAwareness(2)`. Fractional pixels stay in a remainder on the server and are applied on a later move. Held mouse buttons are released if the phone drops.
+4. **Air Mouse also sends relative motion.** Its orientation processor calibrates beta/gamma to a neutral pose, applies a small-angle deadzone and smoothing, then reuses the same `m <dx> <dy>` socket message. No absolute screen coordinates are sent.
 
 ## WebSocket wire protocol (`/ws`)
 
@@ -168,6 +223,7 @@ aircontrol/
 │   └── app.js
 ├── server/
 │   ├── main.py             # Phone routes, WebSocket loop, port reclaim, panic hotkey
+│   ├── tls.py              # Optional certificate and private-key validation
 │   ├── console.py          # Loopback API for the window
 │   ├── presence.py         # Connected phones and what they are doing
 │   ├── input_backend.py    # Win32 relative mouse, pynput keyboard
@@ -178,6 +234,7 @@ aircontrol/
 │   ├── index.html          # Touchpad, Keys, Settings, PIN
 │   ├── style.css           # Dark and light themes
 │   ├── app.js              # Gestures, keyboard relay, WebSocket client
+│   ├── air-mouse.js        # Orientation processing and held-button lifecycle
 │   ├── manifest.json
 │   └── icons/
 ├── docs/

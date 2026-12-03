@@ -18,15 +18,22 @@ if str(ROOT_DIR) not in sys.path:
 from server.console import HostConsole
 from server.main import auth, backend, start_background, wait_started
 from server.presence import presence
-from server.qr import get_lan_ip, pairing_qr_svg
+from server.qr import get_lan_ip, pairing_qr_svg, phone_url
+from server.tls import TLSSettings, TLSConfigurationError, load_tls_settings
 
 
 class LanSwitch:
     """Turns the phone server off and back on without closing the window."""
 
-    def __init__(self, host: str, port: int) -> None:
+    def __init__(
+        self,
+        host: str,
+        port: int,
+        tls_settings: TLSSettings | None = None,
+    ) -> None:
         self.host = host
         self.port = port
+        self.tls_settings = tls_settings
         self._lock = threading.Lock()
         self._server = None
         self._thread: threading.Thread | None = None
@@ -48,7 +55,12 @@ class LanSwitch:
             return
         if not _port_free(self.host, self.port, timeout=5):
             return
-        server, thread = start_background(self.host, self.port, reclaim=False)
+        server, thread = start_background(
+            self.host,
+            self.port,
+            reclaim=False,
+            tls_settings=self.tls_settings,
+        )
         if not wait_started(server, timeout=8):
             _halt(server, thread)
             return
@@ -157,13 +169,24 @@ def _run() -> None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
     port = int(os.environ.get("AIRCONTROL_PORT", "8765"))
+    try:
+        tls_settings = load_tls_settings()
+    except TLSConfigurationError as exc:
+        tell(f"AirControl HTTPS configuration error.\n\n{exc}")
+        return
+
     lan_ip = get_lan_ip()
     reachable = lan_ip != "127.0.0.1"
-    display_url = f"http://{lan_ip}:{port}/"
-    pairing_url = f"http://{lan_ip}:{port}/?token={auth.token}"
+    display_url = phone_url(lan_ip, port, secure=tls_settings is not None)
+    pairing_url = phone_url(
+        lan_ip,
+        port,
+        token=auth.token,
+        secure=tls_settings is not None,
+    )
     qr_svg = pairing_qr_svg(pairing_url) if reachable else ""
 
-    switch = LanSwitch(lan_ip, port)
+    switch = LanSwitch(lan_ip, port, tls_settings=tls_settings)
     if not switch.set(True):
         tell(
             f"AirControl could not listen on {lan_ip}:{port}.\n\n"

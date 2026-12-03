@@ -29,6 +29,7 @@ The phone is held in portrait. The touchpad is the primary surface and stays on 
 Confirmed client capabilities that stay:
 
 - One-finger move, tap to left-click, hold or double-tap to drag, two-finger tap to right-click, two-finger scroll, two-finger pinch to zoom.
+- Optional Air Mouse mode: phone orientation drives relative cursor motion after calibration, with sensitivity, jitter filtering, cursor freeze/recenter, and tap/hold mouse controls. Optional local HTTPS enables device orientation in secure-context browsers when the phone trusts the configured certificate; HTTP remains available when TLS is not configured. Sensor compatibility has not been validated on physical devices.
 - Modifier latch (Ctrl, Alt, Shift, Win) plus Esc, Tab, Backspace, Enter, and the existing shortcut and arrow keys.
 - A system keyboard that can be summoned for live typing, and a field that sends pasted text.
 - Settings that persist in `localStorage`: tracking profile (Smooth, Precise, Fast), adaptive smooth filter, pointer sensitivity, scroll speed, natural scroll, kinetic scroll momentum, haptics, and theme.
@@ -37,9 +38,9 @@ Confirmed client capabilities that stay:
 
 Removed: the Media tab and its volume, playback, and video-shortcut controls. Do not restore them.
 
-Structure the person confirmed: one phone surface. The touchpad fills the screen. Keyboard and settings are sheets over the pad, not peer tabs.
+Structure the person confirmed: one phone surface. Touchpad is the default and fills the screen; Air Mouse is an additional cursor mode. Keyboard and settings are sheets over the active surface, not peer tabs.
 
-Technical constraints that stay: LAN-only binding, 4-digit PIN with lockout, per-socket rate limit, mouse-button release on disconnect, `touch-action: none`, safe-area insets, no page zoom, and the existing WebSocket message types. The client is static HTML, CSS, and JavaScript served by FastAPI. Do not add a framework.
+Technical constraints that stay: LAN-only binding, 4-digit PIN with lockout, per-socket rate limit, mouse-button release on disconnect, `touch-action: none`, safe-area insets, no page zoom, and the existing WebSocket message types. The client is static HTML, CSS, and JavaScript served by FastAPI. Do not add a framework. Air Mouse reuses relative mouse deltas and does not send absolute screen positions. Optional TLS uses the same LAN port, while the PC management interface stays HTTP on loopback only. HTTP remains the fallback when no TLS pair is configured; never silently downgrade an invalid TLS configuration. Do not claim sensor availability when the browser denies access or the page is not a secure context.
 
 ## Brand Commitments
 

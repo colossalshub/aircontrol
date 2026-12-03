@@ -29,7 +29,8 @@ ROOT_DIR = resource_root()
 from server.auth import SessionAuth, TokenBucketRateLimiter, validate_ws_message
 from server.input_backend import create_backend
 from server.presence import phone_label, presence
-from server.qr import get_lan_ip, print_pairing_banner
+from server.qr import get_lan_ip, phone_url, print_pairing_banner
+from server.tls import TLSSettings, load_tls_settings
 
 _JSON_ACTIVITY = {
     "m": "Moving",
@@ -364,7 +365,13 @@ def _ensure_stdio() -> None:
         sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 
-def start_background(host: str, port: int, asgi_app=None, reclaim: bool = True):
+def start_background(
+    host: str,
+    port: int,
+    asgi_app=None,
+    reclaim: bool = True,
+    tls_settings: TLSSettings | None = None,
+):
     """Run a server on a daemon thread. The window uses this so it can stay open."""
     _ensure_stdio()
     if reclaim:
@@ -376,6 +383,7 @@ def start_background(host: str, port: int, asgi_app=None, reclaim: bool = True):
         log_level="warning",
         access_log=False,
         ws_per_message_deflate=False,
+        **(tls_settings.uvicorn_kwargs() if tls_settings is not None else {}),
     )
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, name=f"aircontrol-{port}", daemon=True)
@@ -393,11 +401,21 @@ def wait_started(server: uvicorn.Server, timeout: float = 8) -> bool:
 
 
 def main() -> None:
+    try:
+        tls_settings = load_tls_settings()
+    except ValueError as exc:
+        raise SystemExit(f"[AirControl] HTTPS configuration error: {exc}") from exc
+
     port = int(os.environ.get("AIRCONTROL_PORT", "8765"))
     lan_ip = get_lan_ip()
     _reclaim_port_if_in_use(lan_ip, port)
 
-    pairing_url = f"http://{lan_ip}:{port}/?token={auth.token}"
+    pairing_url = phone_url(
+        lan_ip,
+        port,
+        token=auth.token,
+        secure=tls_settings is not None,
+    )
     print_pairing_banner(pairing_url, pin=auth.pin)
 
     uvicorn.run(
@@ -406,6 +424,7 @@ def main() -> None:
         port=port,
         log_level="warning",
         ws_per_message_deflate=False,
+        **(tls_settings.uvicorn_kwargs() if tls_settings is not None else {}),
     )
 
 

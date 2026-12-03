@@ -11,7 +11,7 @@
   <link rel="icon" href="/static/icons/icon-app.png" type="image/png" />
   <link rel="apple-touch-icon" href="/static/icons/icon-app.png" />
   <title>AirControl</title>
-  <link rel="stylesheet" href="/static/style.css?v=8" />
+  <link rel="stylesheet" href="/static/style.css?v=10" />
 </head>
 <body>
   <div id="app">
@@ -31,6 +31,11 @@
       </div>
     </header>
 
+    <div class="mode-switch" role="group" aria-label="Cursor control mode">
+      <button id="btn-mode-touchpad" class="mode-btn active" type="button" aria-pressed="true">Touchpad</button>
+      <button id="btn-mode-airmouse" class="mode-btn" type="button" aria-pressed="false">Air Mouse</button>
+    </div>
+
     <input
       id="hidden-kb-input"
       class="hidden-kb-input"
@@ -49,6 +54,54 @@
         <div id="touch-indicator" class="touch-indicator"></div>
         <p id="touchpad-hint" class="touchpad-hint">One finger moves. Tap clicks. Two fingers scroll.</p>
       </div>
+
+      <section id="air-mouse-panel" class="touchpad-surface air-mouse-panel" aria-label="Air Mouse controls" hidden>
+        <p id="air-sensor-status" class="air-sensor-status" role="status" aria-live="polite">Sensor access has not been requested.</p>
+        <p id="air-mouse-hint" class="air-mouse-hint">Hold the phone comfortably, then calibrate. Tilt to move; tap to click, double-tap to double-click, or hold to drag.</p>
+        <details class="air-diagnostics">
+          <summary>Air Mouse diagnostics (this phone only)</summary>
+          <dl>
+            <dt>Secure context</dt><dd id="air-diag-secure">Checking</dd>
+            <dt>Orientation API</dt><dd id="air-diag-api">Checking</dd>
+            <dt>Permission</dt><dd id="air-diag-permission">Not requested</dd>
+            <dt>Sensor events</dt><dd id="air-diag-sensor">Waiting</dd>
+            <dt>Alpha / beta / gamma</dt><dd id="air-diag-orientation">n/a</dd>
+            <dt>Calibration</dt><dd id="air-diag-calibration">Not calibrated</dd>
+            <dt>Calibration button clicks</dt><dd id="air-diag-calibrate-clicks">0</dd>
+            <dt>Calibration handler runs</dt><dd id="air-diag-calibrate-runs">0</dd>
+            <dt>Orientation at handler</dt><dd id="air-diag-calibrate-orientation">Not attempted</dd>
+            <dt>Calibrated flag change</dt><dd id="air-diag-calibrate-state">Not attempted</dd>
+            <dt>Calibration error</dt><dd id="air-diag-calibrate-error">None</dd>
+            <dt>Calibration event target</dt><dd id="air-diag-calibrate-target">Not touched</dd>
+            <dt>Last cursor delta</dt><dd id="air-diag-delta">0.0, 0.0 px</dd>
+            <dt>WebSocket</dt><dd id="air-diag-socket">Connecting</dd>
+          </dl>
+          <p>Orientation values stay on this phone; only relative cursor movement is sent to the paired PC.</p>
+        </details>
+        <div class="air-mouse-actions">
+          <button id="btn-air-calibrate" class="key-btn" type="button">Recenter / Calibrate</button>
+          <button id="btn-air-freeze" class="text-btn" type="button" aria-pressed="false">Freeze cursor</button>
+        </div>
+        <label class="air-sensitivity">
+          <span class="setting-header">
+            <span>Air Mouse sensitivity</span>
+            <span id="lbl-air-sensitivity" class="setting-val">90 px/°</span>
+          </span>
+          <input id="rng-air-sensitivity" class="setting-slider" type="range" min="5" max="180" step="5" value="90" aria-label="Air Mouse sensitivity" />
+        </label>
+        <div class="air-sensitivity-presets" aria-label="Air Mouse sensitivity presets">
+          <button class="text-btn" type="button" data-air-sensitivity-preset="45" aria-pressed="false">Precise</button>
+          <button class="text-btn active" type="button" data-air-sensitivity-preset="90" aria-pressed="true">Balanced</button>
+          <button class="text-btn" type="button" data-air-sensitivity-preset="135" aria-pressed="false">Fast</button>
+        </div>
+        <label class="air-sensitivity">
+          <span class="setting-header">
+            <span>Jitter deadzone</span>
+            <span id="lbl-air-deadzone" class="setting-val">0.15°</span>
+          </span>
+          <input id="rng-air-deadzone" class="setting-slider" type="range" min="0.05" max="0.8" step="0.05" value="0.15" aria-label="Air Mouse jitter deadzone" />
+        </label>
+      </section>
 
       <div class="thumb-stack">
         <div class="key-row">
@@ -280,6 +333,7 @@
     </div>
   </div>
 
-  <script src="/static/app.js?v=8"></script>
+  <script src="/static/air-mouse.js?v=11"></script>
+  <script src="/static/app.js?v=12"></script>
 </body>
 </html>

@@ -32,6 +32,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $release = Join-Path $root "release"
 New-Item -ItemType Directory -Force -Path $release | Out-Null
+$httpsSetup = Join-Path $PSScriptRoot "setup-local-https.ps1"
+Copy-Item -Path $httpsSetup -Destination (Join-Path $release "setup-local-https.ps1") -Force
 $out = Join-Path $release "AirControl.exe"
 if (Test-Path $out) { Remove-Item $out -Force }
 

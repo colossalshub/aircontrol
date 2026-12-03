@@ -126,7 +126,7 @@ components:
 
 **Creative North Star: "The Monitor Spill"**
 
-The phone is the dark room. The touchpad is the only screen still on: a cooler field, washed with a cool spill, with the rest of the chrome quiet enough to ignore while the person watches the PC. Connection is a lamp and one word. Controls sit in the thumb stack, or on sheets that cover the pad and then leave.
+The phone is the dark room. The selected control surface is the only screen still on: a cooler field, washed with a cool spill, with the rest of the chrome quiet enough to ignore while the person watches the PC. A small segmented switch chooses Touchpad or Air Mouse; connection is a lamp and one word. Controls sit in the thumb stack, or on sheets that cover the surface and then leave.
 
 The signature is the spill under the finger. A latched or pressed control inverts to that same cool field with dark ink. Source Sans 3, self-hosted at two weights, carries every label. This world refuses a neon costume and a gray tabbed remote.
 
@@ -269,6 +269,10 @@ Spill fill, spill ink, no border, 14px corners, minimum height 48px, padding 0 1
 ### Touchpad
 
 The pad flexes to fill, with 22px corners and the pad shadow. Its field is the cooler pad plus a radial wash of the cool spill at 16% opacity, centered at 50% 42% and gone by 62%. While a finger is down the field shifts to pad-under-hand and the wash rises to 28%. The finger mark is a 76px circle on the contact point: monitor white at the core, falling through the spill, gone by 70% of the radius. The hint sits at the bottom in dim type, 15px at weight 600, max 28ch. A gesture badge is a spill pill with spill ink, 13px at weight 600.
+
+### Air Mouse
+
+Air Mouse uses the same surface, thumb stack, colors, and type. Its sensor status is glanceable and communicates permission or secure-context limitations without hiding the fallback mouse buttons. Calibration, freeze, and sensitivity controls stay inside the surface. The active mode uses the same spill fill as other selected controls; no additional glow or theme tokens are introduced.
 
 ### Sheets
 
